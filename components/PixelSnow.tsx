@@ -9,6 +9,7 @@ interface Flake {
   speedY: number;
   driftX: number;
   alpha: number;
+  warm: boolean;
 }
 
 interface Spark {
@@ -22,7 +23,7 @@ interface Spark {
   color: string;
 }
 
-const SPARK_COLORS = ["#FAF5E8", "#F2B705", "#D9383A", "#0B0F0E", "#2EC4B6"];
+const SPARK_COLORS = ["#F7EAD7", "#F5B841", "#D9A05B", "#D9383A", "#F2A93B"];
 
 export function PixelSnow() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -50,14 +51,15 @@ export function PixelSnow() {
     };
     resize();
 
-    const flakeCount = Math.min(48, Math.max(20, Math.floor(width / 34)));
-    const flakes: Flake[] = Array.from({ length: flakeCount }, () => ({
+    const flakeCount = Math.min(44, Math.max(18, Math.floor(width / 38)));
+    const flakes: Flake[] = Array.from({ length: flakeCount }, (_, i) => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      size: Math.random() > 0.65 ? 4 : 3,
-      speedY: 0.35 + Math.random() * 0.65,
-      driftX: (Math.random() - 0.5) * 0.35,
-      alpha: 0.14 + Math.random() * 0.18,
+      size: Math.random() > 0.7 ? 4 : 3,
+      speedY: 0.3 + Math.random() * 0.55,
+      driftX: (Math.random() - 0.5) * 0.3,
+      alpha: 0.12 + Math.random() * 0.16,
+      warm: i % 4 === 0,
     }));
 
     const sparks: Spark[] = [];
@@ -67,14 +69,14 @@ export function PixelSnow() {
       if (
         target &&
         target.closest(
-          "a, button, input, textarea, label, select, [role='dialog'], [role='tab'], main section"
+          "a, button, input, textarea, label, select, [role='dialog'], [role='tab'], section, header"
         )
       ) {
         return;
       }
       for (let i = 0; i < 10; i++) {
         const angle = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.4;
-        const speed = 1.4 + Math.random() * 2.4;
+        const speed = 1.4 + Math.random() * 2.2;
         sparks.push({
           x: e.clientX,
           y: e.clientY,
@@ -101,7 +103,9 @@ export function PixelSnow() {
         if (f.x < -6) f.x = width + 4;
         if (f.x > width + 6) f.x = -4;
 
-        ctx.fillStyle = `rgba(250, 245, 232, ${f.alpha})`;
+        ctx.fillStyle = f.warm
+          ? `rgba(245, 184, 65, ${f.alpha})`
+          : `rgba(247, 234, 215, ${f.alpha})`;
         ctx.fillRect(Math.round(f.x), Math.round(f.y), f.size, f.size);
       }
 
@@ -109,7 +113,7 @@ export function PixelSnow() {
         const s = sparks[i];
         s.x += s.vx;
         s.y += s.vy;
-        s.vy += 0.12;
+        s.vy += 0.11;
         s.life += 1;
         if (s.life >= s.maxLife) {
           sparks.splice(i, 1);

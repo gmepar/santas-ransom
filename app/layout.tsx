@@ -18,7 +18,7 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: "Santa's Ransom",
   description:
-    "Bet SOL and a secret on a deadline. Text photo proof before zero, or Santa wires your stake and a diss track to your friend.",
+    "Bet SOL and a secret on a deadline. Text photo proof before zero, or Santa and Rudolph leak both with a diss track.",
 };
 
 export default function RootLayout({
@@ -31,7 +31,7 @@ export default function RootLayout({
       lang="en"
       className={`${silkscreen.variable} ${plexMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[#0F1A17] text-[#FAF5E8] font-mono selection:bg-[#D9383A] selection:text-[#FAF5E8]">
+      <body className="min-h-full bg-[#130C08] text-[#F7EAD7] font-mono selection:bg-[#F2A93B] selection:text-[#130C08]">
         <PixelSnow />
         {children}
       </body>

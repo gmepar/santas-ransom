@@ -1,26 +1,28 @@
 @import "tailwindcss";
 
 :root {
-  --pine-bg: #0f1a17;
-  --arcade-dark: #162621;
-  --arcade-deep: #0b1411;
-  --snow-card: #faf5e8;
-  --snow-muted: #efe7d4;
-  --ink: #0b0f0e;
-  --ink-muted: #4a5550;
-  --dark-muted: #9fb3a9;
+  --walnut-bg: #130c08;
+  --mahogany: #1e140e;
+  --mahogany-raised: #261912;
+  --hearth-inset: #100906;
+  --brass-dim: #8c6239;
+  --brass-gold: #d9a05b;
+  --parchment: #f7ead7;
+  --parchment-muted: #b8a38c;
+  --ink: #1a100a;
+  --amber: #f2a93b;
+  --amber-bright: #f5b841;
   --crimson: #d9383a;
-  --gold: #f2b705;
-  --mint: #2ec4b6;
+  --mint: #4cd4a9;
 }
 
 @theme inline {
-  --color-pine: var(--pine-bg);
-  --color-arcade: var(--arcade-dark);
-  --color-snow: var(--snow-card);
-  --color-ink: var(--ink);
+  --color-walnut: var(--walnut-bg);
+  --color-mahogany: var(--mahogany);
+  --color-brass: var(--brass-gold);
+  --color-parchment: var(--parchment);
+  --color-amber: var(--amber);
   --color-crimson: var(--crimson);
-  --color-gold: var(--gold);
   --color-mint: var(--mint);
   --font-pixel: var(--font-pixel);
   --font-mono: var(--font-mono);
@@ -28,12 +30,12 @@
 
 html,
 body {
-  background-color: var(--pine-bg);
+  background-color: var(--walnut-bg);
   background-image:
-    linear-gradient(rgba(46, 196, 182, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(46, 196, 182, 0.03) 1px, transparent 1px);
-  background-size: 24px 24px;
-  color: var(--snow-card);
+    radial-gradient(rgba(217, 160, 91, 0.05) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(38, 25, 18, 0.35) 0%, rgba(19, 12, 8, 0.95) 100%);
+  background-size: 20px 20px, 100% 100%;
+  color: var(--parchment);
 }
 
 .font-pixel {
@@ -44,40 +46,77 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.pixel-card {
-  background-color: var(--snow-card);
+.noir-card {
+  position: relative;
+  background-color: var(--mahogany);
+  color: var(--parchment);
+  border: 2px solid var(--brass-dim);
+  box-shadow: 4px 4px 0 #070402;
+}
+
+.noir-card::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgba(217, 160, 91, 0.14);
+}
+
+.noir-card-raised {
+  background-color: var(--mahogany-raised);
+  color: var(--parchment);
+  border: 2px solid var(--brass-dim);
+  box-shadow: 3px 3px 0 #070402;
+}
+
+.noir-parchment {
+  background-color: var(--parchment);
   color: var(--ink);
-  border: 3px solid #000000;
-  box-shadow: 4px 4px 0 #000000;
+  border: 2px solid var(--brass-dim);
+  box-shadow: 4px 4px 0 #070402;
+}
+
+.noir-inset {
+  background-color: var(--hearth-inset);
+  color: var(--parchment);
+  border: 2px solid #5a3c22;
+}
+
+/* Legacy aliases kept for isolated components */
+.pixel-card {
+  background-color: var(--mahogany);
+  color: var(--parchment);
+  border: 2px solid var(--brass-dim);
+  box-shadow: 4px 4px 0 #070402;
 }
 
 .pixel-panel {
-  background-color: var(--arcade-dark);
-  color: var(--snow-card);
-  border: 3px solid #000000;
-  box-shadow: 4px 4px 0 #000000;
+  background-color: var(--mahogany);
+  color: var(--parchment);
+  border: 2px solid var(--brass-dim);
+  box-shadow: 4px 4px 0 #070402;
 }
 
 .pixel-inset {
-  background-color: var(--arcade-deep);
-  color: var(--snow-card);
-  border: 2px solid #000000;
+  background-color: var(--hearth-inset);
+  color: var(--parchment);
+  border: 2px solid #5a3c22;
 }
 
 .pixel-btn {
-  border: 2px solid #000000;
-  box-shadow: 3px 3px 0 #000000;
+  border: 2px solid #070402;
+  box-shadow: 3px 3px 0 #070402;
   transition: transform 70ms steps(2), box-shadow 70ms steps(2), background-color 90ms linear;
 }
 
 .pixel-btn:hover:not(:disabled) {
   transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 #000000;
+  box-shadow: 4px 4px 0 #070402;
 }
 
 .pixel-btn:active:not(:disabled) {
   transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 #000000;
+  box-shadow: 1px 1px 0 #070402;
 }
 
 .pixel-btn:disabled {
@@ -91,16 +130,16 @@ body {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  border: 3px solid currentColor;
-  box-shadow: 2px 2px 0 #000000;
+  border: 2px solid #070402;
+  box-shadow: 2px 2px 0 #070402;
   line-height: 1.1;
 }
 
 .thermal-slip {
-  background-color: var(--snow-card);
+  background-color: var(--parchment);
   color: var(--ink);
-  border: 3px solid #000000;
-  box-shadow: 4px 4px 0 #000000;
+  border: 2px solid var(--brass-gold);
+  box-shadow: 4px 4px 0 #070402;
 }
 
 @keyframes santa-bob {
@@ -170,8 +209,28 @@ body {
   }
 }
 
+@keyframes fairy-twinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes nose-beacon {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
 .animate-santa-bob {
-  animation: santa-bob 1.6s steps(2) infinite;
+  animation: santa-bob 1.8s steps(2) infinite;
 }
 
 .animate-shades-drop {
@@ -190,12 +249,27 @@ body {
   animation: pixel-shake 320ms steps(2) infinite;
 }
 
+.animate-fairy-a {
+  animation: fairy-twinkle 2.4s steps(2) infinite;
+}
+
+.animate-fairy-b {
+  animation: fairy-twinkle 2.4s steps(2) 1.2s infinite;
+}
+
+.animate-nose-beacon {
+  animation: nose-beacon 1.1s steps(2) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-santa-bob,
   .animate-shades-drop,
   .animate-coal-pop,
   .animate-cookie-chomp,
-  .animate-danger-shake {
+  .animate-danger-shake,
+  .animate-fairy-a,
+  .animate-fairy-b,
+  .animate-nose-beacon {
     animation: none !important;
   }
 }

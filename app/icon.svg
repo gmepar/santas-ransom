@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <rect width="16" height="16" fill="#130C08"/>
+  <rect x="0" y="0" width="16" height="1" fill="#D9A05B"/>
+  <rect x="0" y="15" width="16" height="1" fill="#D9A05B"/>
+  <rect x="0" y="0" width="1" height="16" fill="#D9A05B"/>
+  <rect x="15" y="0" width="1" height="16" fill="#D9A05B"/>
+  <!-- Red Hat -->
+  <rect x="5" y="2" width="6" height="1" fill="#D9383A"/>
+  <rect x="4" y="3" width="8" height="2" fill="#D9383A"/>
+  <rect x="11" y="4" width="2" height="2" fill="#F7EAD7"/>
+  <!-- Hat Trim -->
+  <rect x="3" y="5" width="9" height="1" fill="#F7EAD7"/>
+  <!-- Face -->
+  <rect x="4" y="6" width="8" height="4" fill="#F5C097"/>
+  <!-- Black Pixel Sunglasses -->
+  <rect x="3" y="7" width="10" height="1" fill="#0B0705"/>
+  <rect x="4" y="7" width="3" height="2" fill="#0B0705"/>
+  <rect x="9" y="7" width="3" height="2" fill="#0B0705"/>
+  <!-- Gold Shades Glint -->
+  <rect x="5" y="7" width="1" height="1" fill="#F5B841"/>
+  <rect x="10" y="7" width="1" height="1" fill="#F5B841"/>
+  <!-- Nose -->
+  <rect x="7" y="9" width="2" height="1" fill="#D9383A"/>
+  <!-- Fluffy Beard -->
+  <rect x="3" y="10" width="10" height="3" fill="#F7EAD7"/>
+  <rect x="4" y="13" width="8" height="1" fill="#F7EAD7"/>
+  <!-- Sly Smirk -->
+  <rect x="7" y="11" width="3" height="1" fill="#3A1A14"/>
+  <!-- Red Collar -->
+  <rect x="2" y="14" width="12" height="1" fill="#D9383A"/>
+</svg>
