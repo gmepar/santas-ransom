@@ -8,20 +8,20 @@ interface StatusStampProps {
 export function StatusStamp({ status, size = "md" }: StatusStampProps) {
   const toneClass =
     status === "CLEARED"
-      ? "border-[#14532D] text-[#14532D] bg-[#14532D]/[0.04] -rotate-2"
+      ? "bg-[#2EC4B6] text-[#0B0F0E] border-black -rotate-2"
       : status === "LEAKED"
-      ? "border-[#B81D13] text-[#B81D13] bg-[#B81D13]/[0.05] rotate-2"
-      : "border-[#141413] text-[#141413] bg-[#141413]/[0.04] -rotate-1";
+      ? "bg-[#D9383A] text-[#FAF5E8] border-black rotate-2"
+      : "bg-[#F2B705] text-[#0B0F0E] border-black -rotate-1";
 
   const sizeClass =
     size === "sm"
-      ? "text-[11px] px-1.5 py-0.5"
+      ? "text-[10px] px-2 py-0.5"
       : size === "lg"
-      ? "text-base px-3 py-1"
-      : "text-xs px-2 py-0.5";
+      ? "text-sm px-3 py-1"
+      : "text-[11px] px-2.5 py-1";
 
   return (
-    <span className={`stamp-box ${toneClass} ${sizeClass}`}>
+    <span className={`pixel-stamp ${toneClass} ${sizeClass}`}>
       {status}
     </span>
   );

@@ -5,6 +5,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import type { CachedClientCase } from "@/lib/clientCache";
 import type { PublicRansomCase } from "@/lib/types";
 import { DossierClient } from "./DossierClient";
+import { PixelSanta } from "./PixelSanta";
 import { StatusStamp } from "./StatusStamp";
 
 interface MissingDossierFallbackProps {
@@ -55,48 +56,40 @@ export function MissingDossierFallback({
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <div className="paper-sheet p-6 sm:p-8">
-        <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#B81D13]">
-          CASE ARCHIVE NOTICE · {id}
-        </p>
-        <h1 className="mt-2 font-serif text-3xl font-bold tracking-tight">
-          Dossier Not in Active Memory
-        </h1>
-        <p className="mt-2 text-sm text-[#57534E]">
-          Case <span className="font-mono text-[#141413]">{id}</span> was either
-          never filed or expired during a serverless cold start. File a new
-          ransom or inspect a live case below.
-        </p>
+    <main className="relative z-10 mx-auto max-w-3xl px-4 py-10 sm:px-6">
+      <div className="pixel-panel p-6 sm:p-8">
+        <PixelSanta
+          mood="watching"
+          compact
+          defaultLine={`Case ${id} vanished in a server cold start. File a fresh pact or inspect one of the active files below.`}
+        />
 
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="mt-5 flex flex-wrap gap-2 border-t-2 border-black pt-4">
           <Link
             href="/"
-            className="border border-[#141413] bg-[#141413] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[#FAF8F3] hover:bg-[#B81D13]"
+            className="pixel-btn bg-[#F2B705] px-4 py-2.5 font-pixel text-xs font-bold uppercase text-[#0B0F0E]"
           >
-            File a New Ransom
+            Back to Santa&apos;s Ransom
           </Link>
         </div>
 
         {seededRansoms.length > 0 && (
-          <div className="mt-6 border-t border-dashed border-[#8A8275] pt-5">
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#57534E]">
-              AVAILABLE DEMO FILES
+          <div className="mt-6">
+            <p className="font-pixel text-[10px] uppercase text-[#9FB3A9]">
+              Live Demo Cases
             </p>
-            <div className="mt-3 divide-y divide-[#141413] border border-[#141413] bg-[#F3EFE6]">
+            <div className="mt-3 space-y-2.5">
               {seededRansoms.map((item) => (
                 <Link
                   key={item.id}
                   href={`/ransom/${item.id}`}
-                  className="flex flex-wrap items-center justify-between gap-3 p-3.5 hover:bg-[#EFE9DC]"
+                  className="flex flex-wrap items-center justify-between gap-3 border-2 border-black bg-[#FAF5E8] p-3.5 text-[#0B0F0E] shadow-[3px_3px_0_#000] hover:-translate-x-0.5 hover:-translate-y-0.5"
                 >
                   <div>
-                    <p className="font-mono text-xs text-[#57534E]">
+                    <p className="tabular-mono text-[11px] text-[#4A5550]">
                       {item.id} · {item.stakeSol} SOL
                     </p>
-                    <p className="font-serif text-lg font-semibold">
-                      {item.goal}
-                    </p>
+                    <p className="text-sm font-bold">{item.goal}</p>
                   </div>
                   <StatusStamp status={item.status} size="sm" />
                 </Link>
