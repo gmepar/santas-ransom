@@ -12,9 +12,9 @@ interface DissReceiptProps {
 /**
  * Isolated Shelled AI Power-Up presentation module:
  * Renders Rudolph's retro walnut-brass cassette Diss Track player
- * (optional ElevenLabs TTS stream via POST /api/diss-audio with seamless
- * built-in Web Audio 92 BPM beat + Web Speech fallback) and the downloadable
- * parchment thermal Naughty/Nice receipt slip.
+ * (tries POST /api/diss-audio for ElevenLabs voice over the 92 BPM beat,
+ * falling back seamlessly to built-in Web Audio + Web Speech with zero errors)
+ * alongside the downloadable parchment thermal Naughty/Nice receipt slip.
  */
 export function DissReceipt({
   ransomId,
@@ -22,13 +22,19 @@ export function DissReceipt({
   receipt,
 }: DissReceiptProps) {
   const [playing, setPlaying] = useState(false);
+  const [loadingAudio, setLoadingAudio] = useState(false);
   const [beatOnly, setBeatOnly] = useState(false);
   const [activeBar, setActiveBar] = useState<number>(-1);
+  const [voiceMode, setVoiceMode] = useState<"elevenlabs" | "synth" | null>(
+    null
+  );
   const [audioError, setAudioError] = useState<string | null>(null);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const beatTimerRef = useRef<number | null>(null);
   const barTimerRef = useRef<number | null>(null);
+  const voiceElRef = useRef<HTMLAudioElement | null>(null);
+  const cachedBlobUrlRef = useRef<string | null>(null);
   const stepRef = useRef<number>(0);
 
   const stopPlayback = () => {
@@ -40,6 +46,11 @@ export function DissReceipt({
       window.clearTimeout(barTimerRef.current);
       barTimerRef.current = null;
     }
+    if (voiceElRef.current) {
+      voiceElRef.current.pause();
+      voiceElRef.current.currentTime = 0;
+      voiceElRef.current = null;
+    }
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
@@ -48,12 +59,17 @@ export function DissReceipt({
       audioCtxRef.current = null;
     }
     setPlaying(false);
+    setLoadingAudio(false);
     setActiveBar(-1);
   };
 
   useEffect(() => {
     return () => {
       stopPlayback();
+      if (cachedBlobUrlRef.current) {
+        URL.revokeObjectURL(cachedBlobUrlRef.current);
+        cachedBlobUrlRef.current = null;
+      }
     };
   }, []);
 
@@ -66,7 +82,7 @@ export function DissReceipt({
       osc.type = "sine";
       osc.frequency.setValueAtTime(128, now);
       osc.frequency.exponentialRampToValueAtTime(38, now + 0.18);
-      gain.gain.setValueAtTime(0.45, now);
+      gain.gain.setValueAtTime(0.36, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -89,7 +105,7 @@ export function DissReceipt({
       filter.frequency.setValueAtTime(1200, now);
 
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.24, now);
+      gain.gain.setValueAtTime(0.18, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
 
       noise.connect(filter);
@@ -103,7 +119,7 @@ export function DissReceipt({
       const gain = ctx.createGain();
       osc.type = "triangle";
       osc.frequency.setValueAtTime(step % 4 === 2 ? 3520 : 2637, now);
-      gain.gain.setValueAtTime(0.045, now);
+      gain.gain.setValueAtTime(0.035, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -126,7 +142,7 @@ export function DissReceipt({
       filter.frequency.setValueAtTime(220, now);
 
       osc.frequency.setValueAtTime(bassNotes[step], now);
-      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.setValueAtTime(0.09, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
 
       osc.connect(filter);
@@ -137,7 +153,31 @@ export function DissReceipt({
     }
   };
 
-  const startPlayback = () => {
+  const fetchElevenLabsAudioUrl = async (
+    lyrics: string
+  ): Promise<string | null> => {
+    if (cachedBlobUrlRef.current) return cachedBlobUrlRef.current;
+    try {
+      const res = await fetch("/api/diss-audio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: lyrics }),
+      });
+      const contentType = res.headers.get("content-type") || "";
+      if (!res.ok || !contentType.includes("audio/")) {
+        return null;
+      }
+      const blob = await res.blob();
+      if (blob.size === 0) return null;
+      const url = URL.createObjectURL(blob);
+      cachedBlobUrlRef.current = url;
+      return url;
+    } catch {
+      return null;
+    }
+  };
+
+  const startPlayback = async () => {
     if (!dissTrack || dissTrack.bars.length === 0) return;
     stopPlayback();
     setAudioError(null);
@@ -155,6 +195,18 @@ export function DissReceipt({
       const sixteenthMs = Math.round((60 / bpm / 4) * 1000);
       const barMs = sixteenthMs * 16;
 
+      let voiceUrl: string | null = null;
+      if (!beatOnly) {
+        setLoadingAudio(true);
+        voiceUrl = await fetchElevenLabsAudioUrl(dissTrack.bars.join(" ... "));
+        setLoadingAudio(false);
+        if (!audioCtxRef.current) return;
+      }
+
+      if (ctx.state === "suspended") {
+        await ctx.resume();
+      }
+
       triggerBeatStep(ctx, 0);
       beatTimerRef.current = window.setInterval(() => {
         stepRef.current = (stepRef.current + 1) % 16;
@@ -165,6 +217,36 @@ export function DissReceipt({
 
       setPlaying(true);
 
+      // Path A: Real ElevenLabs voice streaming cleanly over our 92 BPM beat
+      if (voiceUrl && !beatOnly) {
+        setVoiceMode("elevenlabs");
+        const audio = new Audio(voiceUrl);
+        audio.volume = 1.0;
+        voiceElRef.current = audio;
+
+        audio.ontimeupdate = () => {
+          if (!audio.duration || !Number.isFinite(audio.duration)) return;
+          const ratio = audio.currentTime / audio.duration;
+          const idx = Math.min(
+            dissTrack.bars.length - 1,
+            Math.floor(ratio * dissTrack.bars.length)
+          );
+          setActiveBar(idx);
+        };
+        audio.onended = () => {
+          stopPlayback();
+        };
+        audio.onerror = () => {
+          stopPlayback();
+        };
+
+        setActiveBar(0);
+        await audio.play();
+        return;
+      }
+
+      // Path B: Built-in Web Speech + 92 BPM beat fallback (zero external dependencies)
+      setVoiceMode(beatOnly ? null : "synth");
       const hasSpeech =
         !beatOnly &&
         typeof window !== "undefined" &&
@@ -282,6 +364,7 @@ export function DissReceipt({
               <div>
                 <p className="font-pixel text-[10px] uppercase text-[#F5B841]">
                   RUDOLPH&apos;S DISS TAPE · {dissTrack.bpm} BPM
+                  {voiceMode === "elevenlabs" ? " · STUDIO VOICE" : ""}
                 </p>
                 <h2 className="mt-0.5 font-pixel text-sm font-bold text-[#F7EAD7] sm:text-base">
                   {dissTrack.title}
@@ -293,7 +376,7 @@ export function DissReceipt({
               <button
                 type="button"
                 onClick={() => setBeatOnly((v) => !v)}
-                disabled={playing}
+                disabled={playing || loadingAudio}
                 className="pixel-btn bg-[#261912] px-2.5 py-1.5 font-pixel text-[9px] uppercase text-[#B8A38C] hover:text-[#F7EAD7]"
               >
                 {beatOnly ? "Beat Only" : "Beat + Voice"}
@@ -310,10 +393,11 @@ export function DissReceipt({
               ) : (
                 <button
                   type="button"
-                  onClick={startPlayback}
+                  disabled={loadingAudio}
+                  onClick={() => void startPlayback()}
                   className="pixel-btn bg-[#D9383A] px-3 py-1.5 font-pixel text-[10px] font-bold uppercase text-[#F7EAD7]"
                 >
-                  Play Diss Track
+                  {loadingAudio ? "Mastering..." : "Play Diss Track"}
                 </button>
               )}
             </div>

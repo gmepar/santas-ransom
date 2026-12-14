@@ -10,6 +10,7 @@ interface TesterLine {
   id: string;
   role: "you" | "santa";
   text: string;
+  imagePreview?: string;
   dossierUrl?: string;
   ransomId?: string;
 }
@@ -32,7 +33,12 @@ export function BrowserTester({
   onFailOutcome,
 }: BrowserTesterProps) {
   const senderRef = useRef<string>("");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [input, setInput] = useState("");
+  const [pendingPhotoUrl, setPendingPhotoUrl] = useState<string | undefined>(
+    undefined
+  );
+  const [pendingPhotoName, setPendingPhotoName] = useState<string>("");
   const [stage, setStage] = useState<FlowStage>("idle");
   const [activeRansomId, setActiveRansomId] = useState<string | undefined>(
     undefined
@@ -68,27 +74,43 @@ export function BrowserTester({
     }
   }, [lines]);
 
-  const sendMessage = async (rawText: string) => {
+  const sendMessage = async (
+    rawText: string,
+    opts?: { photoDataUrl?: string; photoName?: string }
+  ) => {
     const trimmed = rawText.trim();
-    if (!trimmed || busy) return;
+    const photoUrl = opts?.photoDataUrl ?? pendingPhotoUrl;
+    const photoName = opts?.photoName ?? pendingPhotoName;
+
+    if ((!trimmed && !photoUrl) || busy) return;
 
     setBusy(true);
     setError(null);
     setLines((prev) => [
       ...prev,
-      { id: `u-${Date.now()}`, role: "you", text: trimmed },
+      {
+        id: `u-${Date.now()}`,
+        role: "you",
+        text: trimmed || `Uploaded photo proof (${photoName || "photo.jpg"})`,
+        imagePreview: photoUrl,
+      },
     ]);
     setInput("");
+    setPendingPhotoUrl(undefined);
+    setPendingPhotoName("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
 
     try {
       const res = await fetch("/api/brain", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          message: trimmed,
+          message: trimmed || (photoUrl ? "PROOF" : ""),
           sender: getSenderId(),
           channel: "web",
           ransomId: activeRansomId,
+          proofCaption: trimmed || photoName || undefined,
+          proofImageDataUrl: photoUrl,
         }),
       });
       const data = (await res.json()) as BrainResponse & { error?: string };
@@ -108,8 +130,14 @@ export function BrowserTester({
         playLockSol();
         setStage("locked");
       } else if (data.action === "PROOF") {
-        playStamp("CLEARED");
-        setStage("resolved");
+        if (data.status === "CLEARED") {
+          playStamp("CLEARED");
+          setStage("resolved");
+        } else {
+          // Real Vision check rejected the fake/unrelated photo — keep LOCKED!
+          playStamp("LEAKED");
+          setStage("locked");
+        }
       } else if (data.action === "FAIL") {
         playStamp("LEAKED");
         setStage("resolved");
@@ -134,12 +162,41 @@ export function BrowserTester({
     }
   };
 
+  const handlePhotoPick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2_000_000) {
+      setError("Keep proof photos under 2 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        const dataUrl = reader.result;
+        setError(null);
+        // If a pact is already locked, verify the uploaded photo immediately!
+        if (stage === "locked") {
+          void sendMessage(input || `PROOF (${file.name})`, {
+            photoDataUrl: dataUrl,
+            photoName: file.name,
+          });
+        } else {
+          setPendingPhotoUrl(dataUrl);
+          setPendingPhotoName(file.name);
+        }
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleReset = () => {
     playClick();
     setStage("idle");
     setActiveRansomId(undefined);
     setActiveDossierUrl(undefined);
     setLines([]);
+    setPendingPhotoUrl(undefined);
+    setPendingPhotoName("");
     setError(null);
   };
 
@@ -156,7 +213,7 @@ export function BrowserTester({
             Santa&apos;s Hot Line
           </h2>
           <p className="mt-0.5 text-xs text-[#B8A38C]">
-            Test the live iMessage loop right here, or text from your phone.
+            Talk naturally or upload a real photo for Santa&apos;s Vision check.
           </p>
         </div>
 
@@ -185,7 +242,7 @@ export function BrowserTester({
             </p>
             <p className="mt-1.5 max-w-md text-xs text-[#B8A38C]">
               Hit <strong className="text-[#F7EAD7]">DARE TO START</strong>{" "}
-              below to run a full pass or roast in under 30 seconds.
+              below or type a real promise + secret in plain English.
             </p>
           </div>
         ) : (
@@ -202,6 +259,14 @@ export function BrowserTester({
                 <p className="font-pixel text-[9px] font-bold uppercase tracking-wider opacity-75">
                   {line.role === "you" ? "YOU" : "SANTA"}
                 </p>
+                {line.imagePreview && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={line.imagePreview}
+                    alt="Uploaded proof"
+                    className="mt-1.5 max-h-28 w-auto border border-black"
+                  />
+                )}
                 <p className="mt-1 whitespace-pre-wrap leading-relaxed">
                   {line.text}
                 </p>
@@ -220,6 +285,15 @@ export function BrowserTester({
           </div>
         )}
       </div>
+
+      {/* Hidden shared photo input */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handlePhotoPick}
+        className="sr-only"
+      />
 
       {/* Progressive Disclosure Actions */}
       <div className="mt-3">
@@ -256,12 +330,10 @@ export function BrowserTester({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() =>
-                  void sendMessage("PROOF Completed 20 push-ups on camera.")
-                }
+                onClick={() => fileInputRef.current?.click()}
                 className="pixel-btn bg-[#4CD4A9] px-3 py-2.5 font-pixel text-[10px] font-bold uppercase text-[#130C08]"
               >
-                {busy ? "Checking..." : "SEND PHOTO PROOF (PASS)"}
+                {busy ? "Inspecting Photo..." : "UPLOAD PHOTO PROOF"}
               </button>
               <button
                 type="button"
@@ -304,6 +376,22 @@ export function BrowserTester({
         )}
       </div>
 
+      {pendingPhotoName && (
+        <div className="mt-2 flex items-center justify-between border border-dashed border-[#8C6239] bg-[#100906] px-2.5 py-1 text-[11px] text-[#4CD4A9]">
+          <span className="truncate">ATTACHED: {pendingPhotoName}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setPendingPhotoUrl(undefined);
+              setPendingPhotoName("");
+            }}
+            className="ml-2 font-pixel text-[9px] text-[#D9383A] underline"
+          >
+            Remove
+          </button>
+        </div>
+      )}
+
       {error && (
         <p className="mt-2 border-2 border-[#D9383A] bg-[#D9383A]/15 px-3 py-1.5 text-xs font-bold text-[#F7EAD7]">
           {error}
@@ -311,6 +399,15 @@ export function BrowserTester({
       )}
 
       <form onSubmit={handleSubmit} className="mt-3 flex gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => fileInputRef.current?.click()}
+          title="Attach photo proof"
+          className="pixel-btn bg-[#261912] px-2.5 py-2 font-pixel text-[10px] font-bold uppercase text-[#4CD4A9] hover:text-[#F5B841]"
+        >
+          +IMG
+        </button>
         <input
           type="text"
           value={input}
@@ -320,7 +417,7 @@ export function BrowserTester({
         />
         <button
           type="submit"
-          disabled={busy || !input.trim()}
+          disabled={busy || (!input.trim() && !pendingPhotoUrl)}
           className="pixel-btn bg-[#261912] px-4 py-2 font-pixel text-[11px] font-bold uppercase text-[#F5B841] hover:bg-[#38251B]"
         >
           {busy ? "..." : "Send"}
