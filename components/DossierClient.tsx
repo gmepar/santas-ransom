@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { loadClientRansom, saveClientRansom } from "@/lib/clientCache";
 import type { PublicRansomCase } from "@/lib/types";
 import { DissReceipt } from "./DissReceipt";
 import { MockThread } from "./MockThread";
@@ -9,6 +10,7 @@ import { StatusStamp } from "./StatusStamp";
 
 interface DossierClientProps {
   initialRansom: PublicRansomCase;
+  cachedConfession?: string;
 }
 
 function formatCountdown(ms: number): string {
@@ -36,7 +38,10 @@ function createSampleProofDataUrl(ransomId: string, goal: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-export function DossierClient({ initialRansom }: DossierClientProps) {
+export function DossierClient({
+  initialRansom,
+  cachedConfession,
+}: DossierClientProps) {
   const [ransom, setRansom] = useState<PublicRansomCase>(initialRansom);
   const [remainingMs, setRemainingMs] = useState<number>(() => {
     if (initialRansom.status !== "LOCKED") return 0;
@@ -54,6 +59,14 @@ export function DossierClient({ initialRansom }: DossierClientProps) {
   const [showClaimPreview, setShowClaimPreview] = useState(false);
   const autoFailedRef = useRef(false);
 
+  const buildFallbackPayload = () => {
+    const local = loadClientRansom(ransom.id);
+    return {
+      ...ransom,
+      rawConfession: cachedConfession || local?.rawConfession,
+    };
+  };
+
   const handleFail = async () => {
     if (busy || ransom.status !== "LOCKED") return;
     setBusy("fail");
@@ -61,6 +74,8 @@ export function DossierClient({ initialRansom }: DossierClientProps) {
     try {
       const res = await fetch(`/api/ransoms/${ransom.id}/fail`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fallbackCase: buildFallbackPayload() }),
       });
       const data = (await res.json()) as {
         ok: boolean;
@@ -71,6 +86,7 @@ export function DossierClient({ initialRansom }: DossierClientProps) {
         setError(data.error || "Could not trigger fail flow.");
         return;
       }
+      saveClientRansom(data.ransom);
       setRansom(data.ransom);
       setRemainingMs(0);
     } catch {
@@ -137,6 +153,7 @@ export function DossierClient({ initialRansom }: DossierClientProps) {
         body: JSON.stringify({
           proofCaption: caption,
           proofImageDataUrl: img,
+          fallbackCase: buildFallbackPayload(),
         }),
       });
       const data = (await res.json()) as {
@@ -148,6 +165,7 @@ export function DossierClient({ initialRansom }: DossierClientProps) {
         setError(data.error || "Could not verify proof.");
         return;
       }
+      saveClientRansom(data.ransom);
       setRansom(data.ransom);
     } catch {
       setError("Network error while submitting proof.");

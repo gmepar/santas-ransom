@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { saveClientRansom } from "@/lib/clientCache";
 import type { BrainResponse } from "@/lib/types";
 
 interface TesterLine {
@@ -89,6 +90,9 @@ export function BrowserTester({
       }
       if (data.ransomId) {
         setActiveRansomId(data.ransomId);
+      }
+      if (data.ransom) {
+        saveClientRansom(data.ransom);
       }
       setLines((prev) => [
         ...prev,

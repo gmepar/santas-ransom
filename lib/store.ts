@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   receivePhotoProof,
@@ -29,8 +30,12 @@ interface PersistedState {
   counter: number;
 }
 
-const DATA_DIR = join(process.cwd(), ".data");
+const DATA_DIR =
+  process.platform === "win32"
+    ? join(tmpdir(), "santas-ransom")
+    : "/tmp/santas-ransom";
 const DATA_FILE = join(DATA_DIR, "store.json");
+let diskWritable = true;
 
 function createSeededState(): PersistedState {
   const now = Date.now();
@@ -361,13 +366,15 @@ function loadState(): PersistedState {
 }
 
 function saveState(state: PersistedState): void {
+  if (!diskWritable) return;
   try {
     if (!existsSync(DATA_DIR)) {
       mkdirSync(DATA_DIR, { recursive: true });
     }
     writeFileSync(DATA_FILE, JSON.stringify(state, null, 2), "utf8");
   } catch {
-    // Graceful no-op on serverless read-only filesystems (e.g. Vercel)
+    // Switch cleanly to in-memory fallback on EROFS / read-only serverless runtimes
+    diskWritable = false;
   }
 }
 
@@ -420,6 +427,78 @@ export function getLatestLockedForSender(
       (r) => r.ownerHash === senderHash && r.status === "LOCKED"
     ) || state.ransoms.find((r) => r.status === "LOCKED")
   );
+}
+
+export function rehydrateRansomIfMissing(snapshot: {
+  id: string;
+  goal: string;
+  deadlineMinutes: 1 | 15 | 60;
+  createdAt: string;
+  expiresAt: string;
+  stakeSol: number;
+  confession?: string;
+  friendName: string;
+  friendPhoneMasked?: string;
+  ownerPhoneMasked?: string;
+  solana?: RansomCase["solana"];
+  thread?: RansomCase["thread"];
+}): RansomCase {
+  const existing = getRansomById(snapshot.id);
+  if (existing) return existing;
+
+  const state = loadState();
+  const id = snapshot.id.trim().toUpperCase();
+  const goal = snapshot.goal.trim() || "Deadline pact";
+  const stakeSol = Math.min(10, Math.max(0.01, Number(snapshot.stakeSol) || 0.1));
+  const friendName = snapshot.friendName.trim() || "Alex";
+  const ownerHash = hashSenderId(`rehydrated-${id}`);
+
+  const solana =
+    snapshot.solana ||
+    confirmEscrowLock({
+      stakeSol,
+      goal,
+      ransomId: id,
+    });
+
+  const thread =
+    snapshot.thread && snapshot.thread.length > 0
+      ? snapshot.thread
+      : [
+          sendCheckIn({
+            ransomId: id,
+            toPhone: snapshot.ownerPhoneMasked || "+1 555-0188",
+            goal,
+            stakeSol,
+            deadlineMinutes: snapshot.deadlineMinutes || 15,
+            friendName,
+          }),
+        ];
+
+  const restored: RansomCase = {
+    id,
+    goal,
+    deadlineMinutes: snapshot.deadlineMinutes || 15,
+    createdAt: snapshot.createdAt || new Date().toISOString(),
+    expiresAt:
+      snapshot.expiresAt ||
+      new Date(Date.now() + (snapshot.deadlineMinutes || 15) * 60 * 1000).toISOString(),
+    stakeSol,
+    confession:
+      snapshot.confession?.trim() ||
+      "I still debug with console.log and tell everyone I'm senior",
+    ownerPhone: snapshot.ownerPhoneMasked || "+1 555-0188",
+    ownerHash,
+    friendName,
+    friendPhone: snapshot.friendPhoneMasked || "+1 555-0199",
+    status: "LOCKED",
+    solana,
+    thread,
+  };
+
+  state.ransoms.unshift(restored);
+  saveState(state);
+  return restored;
 }
 
 export function createRansom(input: CreateRansomInput): {

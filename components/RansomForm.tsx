@@ -2,7 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { DeadlineMinutes, SolanaStakeIntent } from "@/lib/types";
+import { saveClientRansom } from "@/lib/clientCache";
+import type {
+  DeadlineMinutes,
+  PublicRansomCase,
+  SolanaStakeIntent,
+} from "@/lib/types";
 import { LockEscrowModal } from "./LockEscrowModal";
 
 const DEMO_FORM = {
@@ -135,7 +140,7 @@ export function RansomForm() {
       });
       const data = (await res.json()) as {
         ok: boolean;
-        ransom?: { id: string };
+        ransom?: PublicRansomCase;
         error?: string;
       };
       if (!res.ok || !data.ok || !data.ransom) {
@@ -143,6 +148,7 @@ export function RansomForm() {
         setLocking(false);
         return;
       }
+      saveClientRansom(data.ransom, confession.trim());
       router.push(`/ransom/${data.ransom.id}`);
     } catch {
       setError("Network error while locking ransom.");
