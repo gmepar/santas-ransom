@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { verifyPhotoProofWithGemini } from "@/lib/gemini";
 import { toPublicRansom } from "@/lib/redact";
 import {
   appendTurn,
@@ -33,7 +34,7 @@ export async function POST(
       typeof body.proofImageDataUrl === "string" &&
       body.proofImageDataUrl.startsWith("data:image/")
     ) {
-      proofImageDataUrl = body.proofImageDataUrl.slice(0, 2_500_000);
+      proofImageDataUrl = body.proofImageDataUrl.slice(0, 3_000_000);
     }
     if (body.fallbackCase?.id) {
       fallbackCase = body.fallbackCase;
@@ -42,8 +43,9 @@ export async function POST(
     // Allow empty body
   }
 
-  if (!getRansomById(id) && fallbackCase) {
-    rehydrateRansomIfMissing({
+  let existing = getRansomById(id);
+  if (!existing && fallbackCase) {
+    existing = rehydrateRansomIfMissing({
       id,
       goal: fallbackCase.goal,
       deadlineMinutes: fallbackCase.deadlineMinutes,
@@ -59,14 +61,30 @@ export async function POST(
     });
   }
 
+  if (!existing) {
+    return NextResponse.json(
+      { ok: false, error: "Case not found (or cleared on cold start)." },
+      { status: 404 }
+    );
+  }
+
+  const visionCheck = proofImageDataUrl
+    ? await verifyPhotoProofWithGemini({
+        goal: existing.goal,
+        proofCaption: caption,
+        proofImageDataUrl,
+      })
+    : null;
+
   const updated = await resolveProofOnRansom(id, {
     proofCaption: caption,
     proofImageDataUrl,
+    precomputedCheck: visionCheck || undefined,
   });
 
   if (!updated) {
     return NextResponse.json(
-      { ok: false, error: "Case not found (or cleared on cold start)." },
+      { ok: false, error: "Case not found." },
       { status: 404 }
     );
   }

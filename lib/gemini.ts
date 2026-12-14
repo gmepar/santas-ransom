@@ -1,0 +1,330 @@
+import type {
+  DeadlineMinutes,
+  DissTrack,
+  HeatLevel,
+  ProofCheckResult,
+} from "./types";
+
+const GEMINI_MODEL = "gemini-2.5-flash";
+const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+
+interface GeminiTextPart {
+  text: string;
+}
+
+interface GeminiInlineDataPart {
+  inline_data: {
+    mime_type: string;
+    data: string;
+  };
+}
+
+type GeminiPart = GeminiTextPart | GeminiInlineDataPart;
+
+function getGeminiApiKey(): string | null {
+  const key = process.env.GEMINI_API_KEY?.trim();
+  return key || null;
+}
+
+async function callGeminiJson<T>(
+  parts: GeminiPart[],
+  timeoutMs = 5500
+): Promise<T | null> {
+  const apiKey = getGeminiApiKey();
+  if (!apiKey) return null;
+
+  try {
+    const res = await fetch(GEMINI_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts }],
+        generationConfig: {
+          temperature: 0.7,
+          responseMimeType: "application/json",
+          thinkingConfig: { thinkingBudget: 0 },
+        },
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+
+    if (!res.ok) return null;
+
+    const payload = (await res.json()) as {
+      candidates?: Array<{
+        content?: { parts?: Array<{ text?: string }> };
+      }>;
+    };
+    const rawText = payload.candidates?.[0]?.content?.parts
+      ?.map((p) => p.text || "")
+      .join("")
+      .trim();
+
+    if (!rawText) return null;
+
+    const cleaned = rawText
+      .replace(/^```json\s*/i, "")
+      .replace(/^```\s*/i, "")
+      .replace(/```$/i, "")
+      .trim();
+
+    return JSON.parse(cleaned) as T;
+  } catch {
+    return null;
+  }
+}
+
+export interface ParsedNaturalPact {
+  isPact: boolean;
+  goal: string;
+  deadlineMinutes: DeadlineMinutes;
+  heatLevel: HeatLevel;
+  confession: string;
+  friendName: string;
+  santaReply: string;
+}
+
+function normalizeDeadline(val: unknown): DeadlineMinutes {
+  const num = Number(val);
+  if (num <= 5) return 1;
+  if (num >= 40) return 60;
+  return 15;
+}
+
+function normalizeHeat(val: unknown): HeatLevel {
+  const upper = String(val || "SPICY").toUpperCase();
+  if (upper === "MILD" || upper === "SPICY" || upper === "NUCLEAR") {
+    return upper;
+  }
+  return "SPICY";
+}
+
+export async function parseNaturalPactWithGemini(
+  message: string
+): Promise<ParsedNaturalPact | null> {
+  const prompt = [
+    "You are Santa running Santa's Ransom, a cheeky, deadpan social accountability game over iMessage.",
+    "Users text you a natural-language promise/goal, optional deadline, an embarrassing confession to risk if they flake, and an optional friend name.",
+    "Decide if the message is creating a ransom pact (isPact=true) or just banter/a question (isPact=false).",
+    "Return strict JSON matching this exact schema:",
+    "{",
+    '  "isPact": boolean,',
+    '  "goal": string (concise promise, e.g. "30 push-ups"),',
+    '  "deadlineMinutes": 1 | 15 | 60 (pick closest bucket: <=5m -> 1, 6..39m -> 15, >=40m -> 60),',
+    '  "heatLevel": "MILD" | "SPICY" | "NUCLEAR" (rate confession severity),',
+    '  "confession": string (exact secret they risked, or "" if they did not provide one),',
+    '  "friendName": string (friend name mentioned, or "Alex" if none),',
+    '  "santaReply": string (1-2 sharp, deadpan, witty sentences in Santa\'s voice; no emojis, no buzzwords)',
+    "}",
+    "",
+    `User message: ${JSON.stringify(message)}`,
+  ].join("\n");
+
+  const parsed = await callGeminiJson<Partial<ParsedNaturalPact>>(
+    [{ text: prompt }],
+    4800
+  );
+  if (!parsed || typeof parsed.isPact !== "boolean") return null;
+
+  return {
+    isPact: parsed.isPact,
+    goal: typeof parsed.goal === "string" ? parsed.goal.trim().slice(0, 120) : "",
+    deadlineMinutes: normalizeDeadline(parsed.deadlineMinutes),
+    heatLevel: normalizeHeat(parsed.heatLevel),
+    confession:
+      typeof parsed.confession === "string"
+        ? parsed.confession.trim().slice(0, 280)
+        : "",
+    friendName:
+      typeof parsed.friendName === "string" && parsed.friendName.trim()
+        ? parsed.friendName.trim().slice(0, 40)
+        : "Alex",
+    santaReply:
+      typeof parsed.santaReply === "string" ? parsed.santaReply.trim() : "",
+  };
+}
+
+function parseDataUrl(
+  dataUrl: string
+): { mimeType: string; base64: string } | null {
+  const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+  if (!match) return null;
+  return { mimeType: match[1], base64: match[2] };
+}
+
+async function fetchMediaAsBase64(
+  mediaUrl: string,
+  fallbackMime = "image/jpeg"
+): Promise<{ mimeType: string; base64: string } | null> {
+  try {
+    const headers: Record<string, string> = {};
+    if (
+      mediaUrl.includes("linqapp.com") &&
+      process.env.LINQ_API_KEY?.trim()
+    ) {
+      headers.Authorization = `Bearer ${process.env.LINQ_API_KEY.trim()}`;
+    }
+
+    let res = await fetch(mediaUrl, {
+      headers,
+      signal: AbortSignal.timeout(4000),
+    });
+
+    // Some signed CDN URLs reject Authorization headers; retry clean if 400/403
+    if (!res.ok && headers.Authorization) {
+      res = await fetch(mediaUrl, { signal: AbortSignal.timeout(4000) });
+    }
+    if (!res.ok) return null;
+
+    const contentType =
+      res.headers.get("content-type")?.split(";")[0]?.trim() || fallbackMime;
+    if (!contentType.startsWith("image/")) return null;
+
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.byteLength === 0 || buf.byteLength > 4_500_000) return null;
+
+    return {
+      mimeType: contentType,
+      base64: buf.toString("base64"),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function verifyPhotoProofWithGemini(params: {
+  goal: string;
+  proofCaption?: string;
+  proofImageDataUrl?: string;
+  mediaUrl?: string;
+  mediaMimeType?: string;
+}): Promise<ProofCheckResult | null> {
+  if (!getGeminiApiKey()) return null;
+
+  let imageData: { mimeType: string; base64: string } | null = null;
+  if (params.proofImageDataUrl) {
+    imageData = parseDataUrl(params.proofImageDataUrl);
+  } else if (params.mediaUrl) {
+    imageData = await fetchMediaAsBase64(
+      params.mediaUrl,
+      params.mediaMimeType || "image/jpeg"
+    );
+  }
+
+  // Only invoke Vision when we actually have a real raster image (not SVG)
+  if (
+    !imageData ||
+    imageData.mimeType === "image/svg+xml" ||
+    !imageData.mimeType.startsWith("image/")
+  ) {
+    return null;
+  }
+
+  const prompt = [
+    "You are Santa judging photo proof for Santa's Ransom.",
+    `The user's stated goal is: "${params.goal}".`,
+    params.proofCaption
+      ? `User caption: "${params.proofCaption}".`
+      : "No caption provided.",
+    "Inspect the attached photo carefully and honestly.",
+    "- Set passed=true ONLY if the photo genuinely shows reasonable evidence of doing or completing the stated goal (e.g. workout/gym/sweaty selfie/fitness app for exercise; code editor/terminal/deploy for shipping; clean room/desk for cleaning; book/notes for studying; running/outdoors/Strava for running).",
+    "- Set passed=false if the photo is clearly fake, blank, a random unrelated object (like a coffee mug, ceiling, blank wall, random meme, pet, or random desk when the goal is push-ups/running/cooking).",
+    "- In 'observed', state in one concrete short sentence what is actually visible in the photo.",
+    "- In 'santaReply', respond in 1-2 short, dry, witty, deadpan sentences referencing what you actually saw. If passed=false, call out what is really in the photo and mock them for trying to fool Santa. No emojis.",
+    'Return strict JSON: { "passed": boolean, "observed": string, "santaReply": string }',
+  ].join("\n");
+
+  const result = await callGeminiJson<{
+    passed?: boolean;
+    observed?: string;
+    santaReply?: string;
+  }>(
+    [
+      {
+        inline_data: {
+          mime_type: imageData.mimeType,
+          data: imageData.base64,
+        },
+      },
+      { text: prompt },
+    ],
+    6500
+  );
+
+  if (!result || typeof result.passed !== "boolean") return null;
+
+  const observed =
+    typeof result.observed === "string" && result.observed.trim()
+      ? result.observed.trim()
+      : "Photo inspected by Santa Vision.";
+  const santaReply =
+    typeof result.santaReply === "string" && result.santaReply.trim()
+      ? result.santaReply.trim()
+      : result.passed
+      ? `Fine. Verified "${params.goal}". Confession stays locked.`
+      : `Nice try. That photo does not prove "${params.goal}". Case stays locked.`;
+
+  return {
+    passed: result.passed,
+    verdict: result.passed ? "CLEARED" : "REJECTED",
+    observed,
+    santaReply,
+    engine: "gemini-2.5-flash",
+    checkedAt: new Date().toISOString(),
+  };
+}
+
+export async function generateDissTrackWithGemini(params: {
+  goal: string;
+  heatLevel: HeatLevel;
+  confession: string;
+  friendName: string;
+}): Promise<DissTrack | null> {
+  if (!getGeminiApiKey()) return null;
+
+  const prompt = [
+    "You are Santa and Rudolph the Reindeer dropping a ruthless, funny hip-hop diss track on someone who flaked on a social accountability deadline.",
+    `Missed goal: "${params.goal}"`,
+    `Heat level: ${params.heatLevel}`,
+    `Unsealed confession: "${params.confession}"`,
+    `Witness friend: "${params.friendName}"`,
+    "Write a tight, genuinely funny 8-bar rap verse roasting the EXACT missed goal and the EXACT confession, with a shoutout to Rudolph on the beat and the friend witness.",
+    "Rules: strictly 6 to 8 punchy rhyming bars, dry clever humor, zero emojis, zero generic AI clichés, safe for a hackathon demo (roast the procrastination and confession, no slurs or hate).",
+    'Return strict JSON: { "title": string (short uppercase track title), "bars": string[] }',
+  ].join("\n");
+
+  const result = await callGeminiJson<{ title?: string; bars?: string[] }>(
+    [{ text: prompt }],
+    5000
+  );
+
+  if (!result || !Array.isArray(result.bars)) return null;
+
+  const bars = result.bars
+    .map((b) => String(b || "").trim())
+    .filter(Boolean)
+    .slice(0, 8);
+
+  if (bars.length < 6) return null;
+
+  const fallbackSlug = params.goal
+    .trim()
+    .split(/\s+/)
+    .slice(0, 4)
+    .join(" ")
+    .toUpperCase();
+
+  return {
+    title:
+      typeof result.title === "string" && result.title.trim()
+        ? result.title.trim().toUpperCase().slice(0, 48)
+        : `COAL FOR "${fallbackSlug || "THE DEADLINE"}"`,
+    bpm: 92,
+    bars,
+    summaryLine: `Confession unsealed for ${params.friendName}. Custom Gemini diss tape live.`,
+    engine: "gemini-2.5-flash",
+  };
+}

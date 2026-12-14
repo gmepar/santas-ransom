@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { generateDissTrackWithGemini } from "@/lib/gemini";
+import { sendLinqChatMessage } from "@/lib/linq";
 import { toPublicRansom } from "@/lib/redact";
 import {
   appendTurn,
@@ -31,8 +33,9 @@ export async function POST(
     // Allow empty POST body
   }
 
-  if (!getRansomById(id) && fallbackCase) {
-    rehydrateRansomIfMissing({
+  let existing = getRansomById(id);
+  if (!existing && fallbackCase) {
+    existing = rehydrateRansomIfMissing({
       id,
       goal: fallbackCase.goal,
       deadlineMinutes: fallbackCase.deadlineMinutes,
@@ -48,12 +51,38 @@ export async function POST(
     });
   }
 
-  const updated = await failRansom(id);
-
-  if (!updated) {
+  if (!existing) {
     return NextResponse.json(
       { ok: false, error: "Case not found (or cleared on cold start)." },
       { status: 404 }
+    );
+  }
+
+  const geminiDiss = await generateDissTrackWithGemini({
+    goal: existing.goal,
+    heatLevel: existing.heatLevel,
+    confession: existing.confession,
+    friendName: existing.friendName,
+  });
+
+  const updated = await failRansom(id, geminiDiss || undefined);
+
+  if (!updated) {
+    return NextResponse.json(
+      { ok: false, error: "Case not found." },
+      { status: 404 }
+    );
+  }
+
+  // If a real Linq witness joined via JOIN SR-XXXX, send the live betrayal iMessage to their verified chat.id
+  if (
+    updated.witnessVerified &&
+    updated.witnessChatId &&
+    updated.friendBetrayalText
+  ) {
+    void sendLinqChatMessage(
+      updated.witnessChatId,
+      `${updated.friendBetrayalText}\nDossier & Diss Track: https://santas-ransom.vercel.app/ransom/${updated.id}`
     );
   }
 

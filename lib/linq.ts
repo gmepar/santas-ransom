@@ -143,6 +143,42 @@ export function verifyLinqWebhookSignature(params: {
 }
 
 /**
+ * Sends a real outbound iMessage reply into an existing Linq v3 chat.id.
+ * Only ever called on an active chat.id initiated by the user or verified witness (zero Error 2008).
+ */
+export async function sendLinqChatMessage(
+  chatId: string,
+  text: string
+): Promise<{ ok: boolean; status?: number; skipped?: boolean }> {
+  const apiKey = process.env.LINQ_API_KEY?.trim();
+  if (!apiKey || !chatId.trim()) {
+    return { ok: false, skipped: true };
+  }
+
+  try {
+    const res = await fetch(
+      `https://api.linqapp.com/api/partner/v3/chats/${encodeURIComponent(chatId)}/messages`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message: {
+            parts: [{ type: "text", value: text }],
+          },
+        }),
+        signal: AbortSignal.timeout(5000),
+      }
+    );
+    return { ok: res.ok, status: res.status };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/**
  * Reports HMAC-SHA256 hashed Linq inbound senders to Merry Shipmas telemetry
  * when MS_INGEST_KEY is configured. Skips cleanly if unset.
  */
