@@ -1,17 +1,11 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans, Newsreader } from "next/font/google";
+import { IBM_Plex_Mono, Silkscreen } from "next/font/google";
 import "./globals.css";
 
-const newsreader = Newsreader({
+const silkscreen = Silkscreen({
   subsets: ["latin"],
-  variable: "--font-serif",
-  weight: ["500", "600", "700"],
-});
-
-const plexSans = IBM_Plex_Sans({
-  subsets: ["latin"],
-  variable: "--font-sans",
-  weight: ["400", "500", "600", "700"],
+  variable: "--font-pixel",
+  weight: ["400", "700"],
 });
 
 const plexMono = IBM_Plex_Mono({
@@ -23,7 +17,7 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: "Santa's Ransom",
   description:
-    "Stake SOL on a deadline. Text photo proof before zero, or Santa sends your money, confession, and diss track to a friend.",
+    "Bet SOL and a secret on a deadline. Text photo proof before zero, or Santa wires your stake and a diss track to your friend.",
 };
 
 export default function RootLayout({
@@ -34,9 +28,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${newsreader.variable} ${plexSans.variable} ${plexMono.variable} h-full antialiased`}
+      className={`${silkscreen.variable} ${plexMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[#F3EFE6] text-[#141413] font-sans selection:bg-[#B81D13] selection:text-[#FAF8F3]">
+      <body className="min-h-full bg-[#0F1A17] text-[#FAF5E8] font-mono selection:bg-[#D9383A] selection:text-[#FAF5E8]">
         {children}
       </body>
     </html>
