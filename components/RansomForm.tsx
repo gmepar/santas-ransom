@@ -28,7 +28,11 @@ const DEADLINES: Array<{ value: DeadlineMinutes; label: string }> = [
 
 const STAKE_PRESETS = ["0.05", "0.1", "0.25", "0.5"];
 
-export function RansomForm() {
+interface RansomFormProps {
+  onStakeRise?: () => void;
+}
+
+export function RansomForm({ onStakeRise }: RansomFormProps) {
   const router = useRouter();
   const [goal, setGoal] = useState("");
   const [deadlineMinutes, setDeadlineMinutes] = useState<DeadlineMinutes>(15);
@@ -47,10 +51,19 @@ export function RansomForm() {
   const [locking, setLocking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const handleStakeChange = (nextStr: string) => {
+    const prevNum = Number(stakeSol) || 0;
+    const nextNum = Number(nextStr) || 0;
+    setStakeSol(nextStr);
+    if (nextNum > prevNum) {
+      onStakeRise?.();
+    }
+  };
+
   const handleFillDemo = () => {
     setGoal(DEMO_FORM.goal);
     setDeadlineMinutes(DEMO_FORM.deadlineMinutes);
-    setStakeSol(DEMO_FORM.stakeSol);
+    handleStakeChange(DEMO_FORM.stakeSol);
     setConfession(DEMO_FORM.confession);
     setOwnerPhone(DEMO_FORM.ownerPhone);
     setFriendName(DEMO_FORM.friendName);
