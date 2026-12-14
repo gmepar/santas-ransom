@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { saveClientRansom } from "@/lib/clientCache";
 import { playClick, playLockSol, playStamp } from "@/lib/sfx";
 import type { BrainResponse } from "@/lib/types";
-import { SoundboardStrip } from "./SoundboardStrip";
 
 interface TesterLine {
   id: string;
@@ -22,6 +21,7 @@ interface BrowserTesterProps {
   linqNumber: string;
   linqLive: boolean;
   onTurnComplete: () => void;
+  onFailOutcome?: () => void;
 }
 
 export function BrowserTester({
@@ -29,6 +29,7 @@ export function BrowserTester({
   linqNumber,
   linqLive,
   onTurnComplete,
+  onFailOutcome,
 }: BrowserTesterProps) {
   const senderRef = useRef<string>("");
   const [input, setInput] = useState("");
@@ -112,6 +113,7 @@ export function BrowserTester({
       } else if (data.action === "FAIL") {
         playStamp("LEAKED");
         setStage("resolved");
+        onFailOutcome?.();
       }
 
       setLines((prev) => [
@@ -150,51 +152,51 @@ export function BrowserTester({
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="font-pixel text-lg font-bold uppercase text-[#0B0F0E]">
-            Live iMessage Simulator
+          <h2 className="font-pixel text-base font-bold uppercase text-[#F7EAD7]">
+            Santa&apos;s Hot Line
           </h2>
-          <p className="mt-0.5 text-xs text-[#4A5550]">
-            Test the full text loop right here, or jump straight to iMessage.
+          <p className="mt-0.5 text-xs text-[#B8A38C]">
+            Test the live iMessage loop right here, or text from your phone.
           </p>
         </div>
 
         <a
           href={smsHref}
-          className="pixel-btn inline-flex items-center gap-2 bg-[#D9383A] px-3 py-2 font-pixel text-[11px] font-bold uppercase text-[#FAF5E8]"
+          className="pixel-btn inline-flex items-center gap-1.5 bg-[#D9383A] px-2.5 py-1.5 font-pixel text-[10px] font-bold uppercase text-[#F7EAD7]"
         >
-          START on iMessage
+          Text on Phone
           {linqLive && (
-            <span className="border border-black bg-[#0B0F0E] px-1.5 py-0.5 text-[9px] text-[#F2B705]">
+            <span className="border border-black bg-[#130C08] px-1 text-[9px] text-[#F5B841]">
               {linqNumber}
             </span>
           )}
         </a>
       </div>
 
-      {/* Chat Viewport */}
+      {/* Warm Recessed Terminal Chat Viewport */}
       <div
         ref={scrollRef}
-        className="pixel-inset mt-4 h-60 overflow-y-auto p-3.5 text-xs"
+        className="noir-inset mt-3.5 h-52 overflow-y-auto p-3 text-xs"
       >
         {lines.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-center">
-            <p className="font-pixel text-xs uppercase text-[#F2B705]">
-              LINE OPEN · WAITING FOR START
+            <p className="font-pixel text-xs uppercase text-[#F5B841]">
+              SANTA IS WATCHING · LINE OPEN
             </p>
-            <p className="mt-2 max-w-sm text-xs text-[#9FB3A9]">
-              Hit <strong className="text-[#FAF5E8]">Send START</strong> below
-              to wake Santa up and test a pass or a roast in under 30 seconds.
+            <p className="mt-1.5 max-w-md text-xs text-[#B8A38C]">
+              Hit <strong className="text-[#F7EAD7]">DARE TO START</strong>{" "}
+              below to run a full pass or roast in under 30 seconds.
             </p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {lines.map((line) => (
               <div
                 key={line.id}
-                className={`border-2 border-black p-3 shadow-[2px_2px_0_#000] ${
+                className={`border-2 border-[#070402] p-2.5 shadow-[2px_2px_0_#070402] ${
                   line.role === "you"
-                    ? "ml-8 bg-[#2EC4B6] text-[#0B0F0E]"
-                    : "mr-8 bg-[#FAF5E8] text-[#0B0F0E]"
+                    ? "ml-8 bg-[#F2A93B] text-[#130C08]"
+                    : "mr-8 bg-[#F7EAD7] text-[#1A100A]"
                 }`}
               >
                 <p className="font-pixel text-[9px] font-bold uppercase tracking-wider opacity-75">
@@ -207,7 +209,7 @@ export function BrowserTester({
                   <div className="mt-2 border-t border-dashed border-black/30 pt-1.5">
                     <Link
                       href={line.dossierUrl}
-                      className="font-pixel text-[10px] font-bold uppercase text-[#D9383A] underline underline-offset-4 hover:text-[#0B0F0E]"
+                      className="font-pixel text-[10px] font-bold uppercase text-[#D9383A] underline underline-offset-4 hover:text-[#130C08]"
                     >
                       Open Case {line.ransomId} -&gt;
                     </Link>
@@ -219,17 +221,22 @@ export function BrowserTester({
         )}
       </div>
 
-      {/* Progressive Disclosure Controls */}
+      {/* Progressive Disclosure Actions */}
       <div className="mt-3">
         {stage === "idle" && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void sendMessage("START")}
-            className="pixel-btn w-full bg-[#F2B705] px-4 py-3 font-pixel text-xs font-bold uppercase tracking-wider text-[#0B0F0E]"
-          >
-            {busy ? "Dialing Santa..." : "Send START"}
-          </button>
+          <div className="space-y-1">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void sendMessage("START")}
+              className="pixel-btn w-full bg-[#F5B841] px-4 py-2.5 font-pixel text-xs font-bold uppercase tracking-wider text-[#130C08] hover:bg-[#FFC95E]"
+            >
+              {busy ? "Dialing North Pole..." : "DARE TO START"}
+            </button>
+            <p className="text-center text-[11px] text-[#B8A38C]">
+              Or chicken out.
+            </p>
+          </div>
         )}
 
         {stage === "started" && (
@@ -237,9 +244,9 @@ export function BrowserTester({
             type="button"
             disabled={busy}
             onClick={() => void sendMessage("DEMO")}
-            className="pixel-btn w-full bg-[#F2B705] px-4 py-3 font-pixel text-xs font-bold uppercase tracking-wider text-[#0B0F0E]"
+            className="pixel-btn w-full bg-[#F5B841] px-4 py-2.5 font-pixel text-xs font-bold uppercase tracking-wider text-[#130C08] hover:bg-[#FFC95E]"
           >
-            {busy ? "Locking Escrow..." : "Lock Demo Goal (0.1 SOL · 15m)"}
+            {busy ? "Sealing Vault..." : "LOCK DEMO GOAL (0.1 SOL · 15M)"}
           </button>
         )}
 
@@ -252,23 +259,23 @@ export function BrowserTester({
                 onClick={() =>
                   void sendMessage("PROOF Completed 20 push-ups on camera.")
                 }
-                className="pixel-btn bg-[#2EC4B6] px-3 py-2.5 font-pixel text-[11px] font-bold uppercase text-[#0B0F0E]"
+                className="pixel-btn bg-[#4CD4A9] px-3 py-2.5 font-pixel text-[10px] font-bold uppercase text-[#130C08]"
               >
-                {busy ? "Checking..." : "Send Photo Proof (Pass)"}
+                {busy ? "Checking..." : "SEND PHOTO PROOF (PASS)"}
               </button>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => void sendMessage("FAIL")}
-                className="pixel-btn bg-[#D9383A] px-3 py-2.5 font-pixel text-[11px] font-bold uppercase text-[#FAF5E8]"
+                className="pixel-btn bg-[#D9383A] px-3 py-2.5 font-pixel text-[10px] font-bold uppercase text-[#F7EAD7]"
               >
-                {busy ? "Leaking..." : "Miss Deadline (Fail)"}
+                {busy ? "Snitching..." : "FLAKE OUT (LEAK IT)"}
               </button>
             </div>
             {activeDossierUrl && (
               <Link
                 href={activeDossierUrl}
-                className="pixel-btn block w-full bg-[#162621] px-3 py-2 text-center font-pixel text-[11px] font-bold uppercase text-[#F2B705]"
+                className="pixel-btn block w-full bg-[#261912] px-3 py-2 text-center font-pixel text-[10px] font-bold uppercase text-[#F5B841]"
               >
                 Open Live Dossier {activeRansomId} -&gt;
               </Link>
@@ -281,7 +288,7 @@ export function BrowserTester({
             {activeDossierUrl && (
               <Link
                 href={activeDossierUrl}
-                className="pixel-btn block bg-[#F2B705] px-3 py-2.5 text-center font-pixel text-[11px] font-bold uppercase text-[#0B0F0E]"
+                className="pixel-btn block bg-[#F5B841] px-3 py-2.5 text-center font-pixel text-[10px] font-bold uppercase text-[#130C08]"
               >
                 Inspect Dossier {activeRansomId} -&gt;
               </Link>
@@ -289,16 +296,16 @@ export function BrowserTester({
             <button
               type="button"
               onClick={handleReset}
-              className="pixel-btn bg-[#162621] px-3 py-2.5 font-pixel text-[11px] font-bold uppercase text-[#FAF5E8]"
+              className="pixel-btn bg-[#261912] px-3 py-2.5 font-pixel text-[10px] font-bold uppercase text-[#F7EAD7]"
             >
-              Run Another Test
+              Double Down (New Test)
             </button>
           </div>
         )}
       </div>
 
       {error && (
-        <p className="mt-2 border-2 border-black bg-[#D9383A]/15 px-3 py-1.5 text-xs font-bold text-[#D9383A]">
+        <p className="mt-2 border-2 border-[#D9383A] bg-[#D9383A]/15 px-3 py-1.5 text-xs font-bold text-[#F7EAD7]">
           {error}
         </p>
       )}
@@ -308,19 +315,17 @@ export function BrowserTester({
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Or type your own message (e.g. Run 5k | 15m | 0.2 SOL)"
-          className="flex-1 border-2 border-black bg-white px-3 py-2 text-xs text-[#0B0F0E] outline-none focus:border-[#D9383A]"
+          placeholder="Type a pact (e.g. Run 5k | 15m | 0.2 SOL) or PROOF / FAIL"
+          className="flex-1 border-2 border-[#8C6239] bg-[#100906] px-3 py-2 text-xs text-[#F7EAD7] placeholder-[#8A7561] outline-none focus:border-[#F5B841]"
         />
         <button
           type="submit"
           disabled={busy || !input.trim()}
-          className="pixel-btn bg-[#0B0F0E] px-4 py-2 font-pixel text-xs font-bold uppercase text-[#FAF5E8]"
+          className="pixel-btn bg-[#261912] px-4 py-2 font-pixel text-[11px] font-bold uppercase text-[#F5B841] hover:bg-[#38251B]"
         >
           {busy ? "..." : "Send"}
         </button>
       </form>
-
-      <SoundboardStrip />
     </div>
   );
 }

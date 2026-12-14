@@ -42,38 +42,34 @@ function computeDamageTier(stakeNum: number, confessionLen: number) {
   switch (score) {
     case 4:
       return {
-        level: 4,
         blocks: 12,
         label: "TOTAL RUIN",
         barColor: "bg-[#D9383A]",
-        textColor: "text-[#D9383A]",
+        textColor: "text-[#FF7B7D]",
         shake: true,
       };
     case 3:
       return {
-        level: 3,
         blocks: 9,
         label: "SOCIAL SUICIDE",
-        barColor: "bg-[#E66C2C]",
-        textColor: "text-[#B84A14]",
+        barColor: "bg-[#E67E22]",
+        textColor: "text-[#F5B841]",
         shake: false,
       };
     case 2:
       return {
-        level: 2,
         blocks: 6,
         label: "FRIENDSHIP RISK",
-        barColor: "bg-[#F2B705]",
-        textColor: "text-[#8A6200]",
+        barColor: "bg-[#F2A93B]",
+        textColor: "text-[#F5B841]",
         shake: false,
       };
     default:
       return {
-        level: 1,
         blocks: 3,
         label: "MILD REGRET",
-        barColor: "bg-[#2EC4B6]",
-        textColor: "text-[#147A70]",
+        barColor: "bg-[#4CD4A9]",
+        textColor: "text-[#4CD4A9]",
         shake: false,
       };
   }
@@ -142,11 +138,11 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
     setError(null);
 
     if (!goal.trim()) {
-      setError("Enter a goal to stake against.");
+      setError("Name the task you claim you'll finish.");
       return;
     }
     if (!confession.trim()) {
-      setError("Enter a secret confession as collateral.");
+      setError("Drop a real confession as leverage.");
       return;
     }
 
@@ -226,28 +222,28 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="font-pixel text-lg font-bold uppercase text-[#0B0F0E]">
-            Create a Ransom
+          <h2 className="font-pixel text-base font-bold uppercase text-[#F7EAD7]">
+            Sign the Escrow Pact
           </h2>
-          <p className="mt-0.5 text-xs text-[#4A5550]">
-            Stake fake Devnet SOL + a real secret. Zero wallet needed.
+          <p className="mt-0.5 text-xs text-[#B8A38C]">
+            Fake Devnet SOL, real social stakes. No wallet required.
           </p>
         </div>
 
         <button
           type="button"
           onClick={handleFillDemo}
-          className="pixel-btn bg-[#F2B705] px-3 py-2 font-pixel text-[11px] font-bold uppercase text-[#0B0F0E]"
+          className="pixel-btn bg-[#F5B841] px-3 py-1.5 font-pixel text-[10px] font-bold uppercase text-[#130C08] hover:bg-[#FFC95E]"
         >
-          Try Instant Demo
+          FILL DEMO
         </button>
       </div>
 
-      <form onSubmit={handleOpenLockSheet} className="mt-4 space-y-4">
+      <form onSubmit={handleOpenLockSheet} className="mt-3.5 space-y-3.5">
         <div>
           <label
             htmlFor="ransom-goal"
-            className="block font-pixel text-[11px] font-bold uppercase text-[#0B0F0E]"
+            className="block font-pixel text-[10px] font-bold uppercase text-[#D9A05B]"
           >
             Your Goal
           </label>
@@ -257,13 +253,13 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
             value={goal}
             onChange={(e) => setGoal(e.target.value)}
             placeholder="20 push-ups before midnight"
-            className="mt-1 w-full border-2 border-black bg-white px-3 py-2 text-xs text-[#0B0F0E] outline-none focus:border-[#D9383A]"
+            className="mt-1 w-full border-2 border-[#8C6239] bg-[#100906] px-3 py-2 text-xs text-[#F7EAD7] placeholder-[#8A7561] outline-none focus:border-[#F5B841]"
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <span className="block font-pixel text-[11px] font-bold uppercase text-[#0B0F0E]">
+            <span className="block font-pixel text-[10px] font-bold uppercase text-[#D9A05B]">
               Countdown
             </span>
             <div className="mt-1 grid grid-cols-3 gap-1.5">
@@ -275,10 +271,10 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
                     playClick();
                     setDeadlineMinutes(d.value);
                   }}
-                  className={`pixel-btn py-2 font-pixel text-xs font-bold uppercase ${
+                  className={`pixel-btn py-1.5 font-pixel text-[11px] font-bold uppercase ${
                     deadlineMinutes === d.value
-                      ? "bg-[#0B0F0E] text-[#F2B705]"
-                      : "bg-white text-[#0B0F0E]"
+                      ? "bg-[#F5B841] text-[#130C08]"
+                      : "bg-[#261912] text-[#F7EAD7]"
                   }`}
                 >
                   {d.label}
@@ -290,7 +286,7 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
           <div>
             <label
               htmlFor="ransom-stake"
-              className="block font-pixel text-[11px] font-bold uppercase text-[#0B0F0E]"
+              className="block font-pixel text-[10px] font-bold uppercase text-[#D9A05B]"
             >
               Stake (SOL)
             </label>
@@ -303,7 +299,7 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
                 max="10"
                 value={stakeSol}
                 onChange={(e) => handleStakeChange(e.target.value)}
-                className="tabular-mono w-20 border-2 border-black bg-white px-2 py-2 text-xs font-bold text-[#0B0F0E] outline-none focus:border-[#D9383A]"
+                className="tabular-mono w-20 border-2 border-[#8C6239] bg-[#100906] px-2 py-1.5 text-xs font-bold text-[#F5B841] outline-none focus:border-[#F5B841]"
               />
               <div className="grid flex-1 grid-cols-4 gap-1">
                 {STAKE_PRESETS.map((preset) => (
@@ -314,10 +310,10 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
                       playClick();
                       handleStakeChange(preset);
                     }}
-                    className={`border-2 border-black py-2 font-mono text-[11px] font-bold ${
+                    className={`border-2 border-[#070402] py-1.5 font-mono text-[11px] font-bold ${
                       stakeSol === preset
-                        ? "bg-[#D9383A] text-[#FAF5E8]"
-                        : "bg-white text-[#0B0F0E] hover:bg-[#EFE7D4]"
+                        ? "bg-[#D9383A] text-[#F7EAD7]"
+                        : "bg-[#261912] text-[#F7EAD7] hover:bg-[#38251B]"
                     }`}
                   >
                     {preset}
@@ -332,12 +328,12 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
           <div className="flex items-center justify-between">
             <label
               htmlFor="ransom-confession"
-              className="font-pixel text-[11px] font-bold uppercase text-[#0B0F0E]"
+              className="font-pixel text-[10px] font-bold uppercase text-[#D9A05B]"
             >
-              Secret Confession
+              Secret Confession (Leaked on Fail)
             </label>
-            <label className="cursor-pointer font-pixel text-[10px] uppercase text-[#D9383A] underline underline-offset-2 hover:text-[#0B0F0E]">
-              {confessionImageName ? "Swap Image" : "+ Add Silly Photo"}
+            <label className="cursor-pointer font-pixel text-[9px] uppercase text-[#F5B841] underline underline-offset-2 hover:text-[#F7EAD7]">
+              {confessionImageName ? "Swap Photo" : "+ Silly Photo"}
               <input
                 type="file"
                 accept="image/*"
@@ -352,10 +348,10 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
             value={confession}
             onChange={(e) => setConfession(e.target.value)}
             placeholder="I still debug with console.log and tell everyone I'm senior"
-            className="mt-1 w-full resize-none border-2 border-black bg-white px-3 py-2 text-xs text-[#0B0F0E] outline-none focus:border-[#D9383A]"
+            className="mt-1 w-full resize-none border-2 border-[#8C6239] bg-[#100906] px-3 py-2 text-xs text-[#F7EAD7] placeholder-[#8A7561] outline-none focus:border-[#F5B841]"
           />
           {confessionImageDataUrl && (
-            <div className="mt-1.5 flex items-center justify-between border-2 border-dashed border-black bg-[#EFE7D4] px-2.5 py-1 text-[11px]">
+            <div className="mt-1.5 flex items-center justify-between border border-dashed border-[#8C6239] bg-[#100906] px-2.5 py-1 text-[11px] text-[#B8A38C]">
               <span className="truncate">ATTACHED: {confessionImageName}</span>
               <button
                 type="button"
@@ -363,7 +359,7 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
                   setConfessionImageDataUrl(undefined);
                   setConfessionImageName("");
                 }}
-                className="ml-2 font-pixel text-[10px] text-[#D9383A] underline"
+                className="ml-2 font-pixel text-[9px] text-[#D9383A] underline"
               >
                 Remove
               </button>
@@ -371,11 +367,11 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-3 border-t-2 border-dashed border-black/25 pt-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2.5 border-t border-dashed border-[#8C6239]/50 pt-3 sm:grid-cols-3">
           <div>
             <label
               htmlFor="owner-phone"
-              className="block font-pixel text-[10px] font-bold uppercase text-[#0B0F0E]"
+              className="block font-pixel text-[9px] font-bold uppercase text-[#B8A38C]"
             >
               Your Phone
             </label>
@@ -385,13 +381,13 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
               value={ownerPhone}
               onChange={(e) => setOwnerPhone(e.target.value)}
               placeholder="+1 555-0188"
-              className="mt-1 w-full border-2 border-black bg-white px-2.5 py-2 text-xs outline-none focus:border-[#D9383A]"
+              className="mt-1 w-full border-2 border-[#8C6239] bg-[#100906] px-2.5 py-1.5 text-xs text-[#F7EAD7] placeholder-[#8A7561] outline-none focus:border-[#F5B841]"
             />
           </div>
           <div>
             <label
               htmlFor="friend-name"
-              className="block font-pixel text-[10px] font-bold uppercase text-[#0B0F0E]"
+              className="block font-pixel text-[9px] font-bold uppercase text-[#B8A38C]"
             >
               Friend Name
             </label>
@@ -401,13 +397,13 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
               value={friendName}
               onChange={(e) => setFriendName(e.target.value)}
               placeholder="Alex"
-              className="mt-1 w-full border-2 border-black bg-white px-2.5 py-2 text-xs outline-none focus:border-[#D9383A]"
+              className="mt-1 w-full border-2 border-[#8C6239] bg-[#100906] px-2.5 py-1.5 text-xs text-[#F7EAD7] placeholder-[#8A7561] outline-none focus:border-[#F5B841]"
             />
           </div>
           <div>
             <label
               htmlFor="friend-phone"
-              className="block font-pixel text-[10px] font-bold uppercase text-[#0B0F0E]"
+              className="block font-pixel text-[9px] font-bold uppercase text-[#B8A38C]"
             >
               Friend Phone
             </label>
@@ -417,15 +413,15 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
               value={friendPhone}
               onChange={(e) => setFriendPhone(e.target.value)}
               placeholder="+1 555-0199"
-              className="mt-1 w-full border-2 border-black bg-white px-2.5 py-2 text-xs outline-none focus:border-[#D9383A]"
+              className="mt-1 w-full border-2 border-[#8C6239] bg-[#100906] px-2.5 py-1.5 text-xs text-[#F7EAD7] placeholder-[#8A7561] outline-none focus:border-[#F5B841]"
             />
           </div>
         </div>
 
-        {/* Reactive Pixel Damage Meter */}
-        <div className="border-2 border-black bg-[#EFE7D4] px-3 py-2.5">
+        {/* Reactive Damage Meter */}
+        <div className="border-2 border-[#5A3C22] bg-[#100906] px-3 py-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-pixel text-[10px] font-bold uppercase text-[#4A5550]">
+            <span className="font-pixel text-[9px] font-bold uppercase text-[#B8A38C]">
               Damage Meter
             </span>
             <span
@@ -441,8 +437,8 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
             {Array.from({ length: 12 }).map((_, idx) => (
               <span
                 key={idx}
-                className={`h-2.5 border border-black transition-colors ${
-                  idx < damage.blocks ? damage.barColor : "bg-[#FAF5E8]"
+                className={`h-2 border border-[#070402] transition-colors ${
+                  idx < damage.blocks ? damage.barColor : "bg-[#261912]"
                 }`}
               />
             ))}
@@ -450,7 +446,7 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
         </div>
 
         {error && !intent && (
-          <p className="border-2 border-black bg-[#D9383A]/15 px-3 py-2 text-xs font-bold text-[#D9383A]">
+          <p className="border-2 border-[#D9383A] bg-[#D9383A]/15 px-3 py-1.5 text-xs font-bold text-[#F7EAD7]">
             {error}
           </p>
         )}
@@ -458,13 +454,13 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
         <button
           type="submit"
           disabled={loadingIntent}
-          className={`pixel-btn w-full bg-[#D9383A] px-4 py-3 font-pixel text-xs font-bold uppercase tracking-wider text-[#FAF5E8] ${
+          className={`pixel-btn w-full bg-[#D9383A] px-4 py-3 font-pixel text-xs font-bold uppercase tracking-wider text-[#F7EAD7] hover:bg-[#E8484A] ${
             damage.shake ? "animate-danger-shake" : ""
           }`}
         >
           {loadingIntent
             ? "Preparing Vault..."
-            : `Lock ${stakeNum} SOL & Seal Secret`}
+            : `LOCK ${stakeNum} SOL (NO BACKING OUT)`}
         </button>
       </form>
 
