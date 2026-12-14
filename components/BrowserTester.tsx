@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { saveClientRansom } from "@/lib/clientCache";
+import { playClick, playLockSol, playStamp } from "@/lib/sfx";
 import type { BrainResponse } from "@/lib/types";
+import { SoundboardStrip } from "./SoundboardStrip";
 
 interface TesterLine {
   id: string;
@@ -12,6 +14,8 @@ interface TesterLine {
   dossierUrl?: string;
   ransomId?: string;
 }
+
+type FlowStage = "idle" | "started" | "locked" | "resolved";
 
 interface BrowserTesterProps {
   smsHref: string;
@@ -28,7 +32,11 @@ export function BrowserTester({
 }: BrowserTesterProps) {
   const senderRef = useRef<string>("");
   const [input, setInput] = useState("");
+  const [stage, setStage] = useState<FlowStage>("idle");
   const [activeRansomId, setActiveRansomId] = useState<string | undefined>(
+    undefined
+  );
+  const [activeDossierUrl, setActiveDossierUrl] = useState<string | undefined>(
     undefined
   );
   const [lines, setLines] = useState<TesterLine[]>([]);
@@ -65,10 +73,9 @@ export function BrowserTester({
 
     setBusy(true);
     setError(null);
-    const userLineId = `u-${Date.now()}`;
     setLines((prev) => [
       ...prev,
-      { id: userLineId, role: "you", text: trimmed },
+      { id: `u-${Date.now()}`, role: "you", text: trimmed },
     ]);
     setInput("");
 
@@ -85,15 +92,28 @@ export function BrowserTester({
       });
       const data = (await res.json()) as BrainResponse & { error?: string };
       if (!res.ok || !data.ok) {
-        setError(data.error || "Brain endpoint returned an error.");
+        setError(data.error || "Santa's line dropped. Try again.");
         return;
       }
-      if (data.ransomId) {
-        setActiveRansomId(data.ransomId);
+
+      if (data.ransomId) setActiveRansomId(data.ransomId);
+      if (data.dossierUrl) setActiveDossierUrl(data.dossierUrl);
+      if (data.ransom) saveClientRansom(data.ransom);
+
+      if (data.action === "START") {
+        playClick();
+        setStage("started");
+      } else if (data.action === "CREATE") {
+        playLockSol();
+        setStage("locked");
+      } else if (data.action === "PROOF") {
+        playStamp("CLEARED");
+        setStage("resolved");
+      } else if (data.action === "FAIL") {
+        playStamp("LEAKED");
+        setStage("resolved");
       }
-      if (data.ransom) {
-        saveClientRansom(data.ransom);
-      }
+
       setLines((prev) => [
         ...prev,
         {
@@ -106,10 +126,19 @@ export function BrowserTester({
       ]);
       onTurnComplete();
     } catch {
-      setError("Could not reach /api/brain.");
+      setError("Could not reach Santa's desk. Try again.");
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleReset = () => {
+    playClick();
+    setStage("idle");
+    setActiveRansomId(undefined);
+    setActiveDossierUrl(undefined);
+    setLines([]);
+    setError(null);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -118,77 +147,69 @@ export function BrowserTester({
   };
 
   return (
-    <section className="paper-sheet flex flex-col p-5 sm:p-6">
-      <div className="border-b border-[#141413] pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#57534E]">
-              LINQ DESK · IMESSAGE + WEB BRAIN
-            </p>
-            <h2 className="mt-0.5 font-serif text-2xl font-semibold tracking-tight">
-              Text Santa
-            </h2>
-          </div>
-          <span className="border border-[#141413] px-2 py-0.5 font-mono text-[11px] uppercase">
-            {linqLive ? linqNumber : "DEMO LINE"}
-          </span>
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="font-pixel text-lg font-bold uppercase text-[#0B0F0E]">
+            Live iMessage Simulator
+          </h2>
+          <p className="mt-0.5 text-xs text-[#4A5550]">
+            Test the full text loop right here, or jump straight to iMessage.
+          </p>
         </div>
 
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <a
-            href={smsHref}
-            className="flex items-center justify-center border border-[#141413] bg-[#B81D13] px-3 py-2.5 text-center font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[#FAF8F3] transition-colors hover:bg-[#99170F]"
-          >
-            START on iMessage
-          </a>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void sendMessage("START")}
-            className="border border-[#141413] bg-[#141413] px-3 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[#FAF8F3] transition-colors hover:bg-[#2F2E2B] disabled:opacity-50"
-          >
-            Send START in Tester
-          </button>
-        </div>
+        <a
+          href={smsHref}
+          className="pixel-btn inline-flex items-center gap-2 bg-[#D9383A] px-3 py-2 font-pixel text-[11px] font-bold uppercase text-[#FAF5E8]"
+        >
+          START on iMessage
+          {linqLive && (
+            <span className="border border-black bg-[#0B0F0E] px-1.5 py-0.5 text-[9px] text-[#F2B705]">
+              {linqNumber}
+            </span>
+          )}
+        </a>
       </div>
 
+      {/* Chat Viewport */}
       <div
         ref={scrollRef}
-        className="mt-4 h-56 overflow-y-auto border border-[#141413] bg-[#F3EFE6] p-3 font-mono text-xs"
+        className="pixel-inset mt-4 h-60 overflow-y-auto p-3.5 text-xs"
       >
         {lines.length === 0 ? (
-          <div className="flex h-full flex-col justify-between text-[#57534E]">
-            <p>POST /api/brain live. Send START or pick a shortcut below.</p>
-            <p className="text-[11px]">START -&gt; DEMO -&gt; PROOF or FAIL</p>
+          <div className="flex h-full flex-col items-center justify-center text-center">
+            <p className="font-pixel text-xs uppercase text-[#F2B705]">
+              LINE OPEN · WAITING FOR START
+            </p>
+            <p className="mt-2 max-w-sm text-xs text-[#9FB3A9]">
+              Hit <strong className="text-[#FAF5E8]">Send START</strong> below
+              to wake Santa up and test a pass or a roast in under 30 seconds.
+            </p>
           </div>
         ) : (
           <div className="space-y-3">
             {lines.map((line) => (
               <div
                 key={line.id}
-                className={`border p-2.5 ${
+                className={`border-2 border-black p-3 shadow-[2px_2px_0_#000] ${
                   line.role === "you"
-                    ? "ml-6 border-[#141413] bg-[#FAF8F3]"
-                    : "mr-6 border-[#141413] bg-[#141413] text-[#FAF8F3]"
+                    ? "ml-8 bg-[#2EC4B6] text-[#0B0F0E]"
+                    : "mr-8 bg-[#FAF5E8] text-[#0B0F0E]"
                 }`}
               >
-                <p
-                  className={`text-[10px] uppercase tracking-[0.14em] ${
-                    line.role === "you" ? "text-[#57534E]" : "text-[#C8C1B4]"
-                  }`}
-                >
+                <p className="font-pixel text-[9px] font-bold uppercase tracking-wider opacity-75">
                   {line.role === "you" ? "YOU" : "SANTA"}
                 </p>
                 <p className="mt-1 whitespace-pre-wrap leading-relaxed">
                   {line.text}
                 </p>
                 {line.dossierUrl && (
-                  <div className="mt-2 border-t border-dashed border-[#57534E] pt-1.5">
+                  <div className="mt-2 border-t border-dashed border-black/30 pt-1.5">
                     <Link
                       href={line.dossierUrl}
-                      className="inline-block font-semibold uppercase tracking-[0.1em] text-[#F3EFE6] underline underline-offset-4 hover:text-[#FF8E85]"
+                      className="font-pixel text-[10px] font-bold uppercase text-[#D9383A] underline underline-offset-4 hover:text-[#0B0F0E]"
                     >
-                      Open Dossier {line.ransomId} -&gt;
+                      Open Case {line.ransomId} -&gt;
                     </Link>
                   </div>
                 )}
@@ -198,45 +219,88 @@ export function BrowserTester({
         )}
       </div>
 
-      <div className="mt-2.5 flex flex-wrap gap-1.5">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void sendMessage("START")}
-          className="border border-[#141413] bg-[#FAF8F3] px-2.5 py-1 font-mono text-[11px] uppercase hover:bg-[#141413] hover:text-[#FAF8F3] disabled:opacity-40"
-        >
-          1. START
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void sendMessage("DEMO")}
-          className="border border-[#141413] bg-[#FAF8F3] px-2.5 py-1 font-mono text-[11px] uppercase hover:bg-[#141413] hover:text-[#FAF8F3] disabled:opacity-40"
-        >
-          2. Lock Goal (Demo)
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() =>
-            void sendMessage("PROOF Completed 20 push-ups on camera.")
-          }
-          className="border border-[#14532D] bg-[#FAF8F3] px-2.5 py-1 font-mono text-[11px] uppercase text-[#14532D] hover:bg-[#14532D] hover:text-[#FAF8F3] disabled:opacity-40"
-        >
-          3a. PROOF (Pass)
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void sendMessage("FAIL")}
-          className="border border-[#B81D13] bg-[#FAF8F3] px-2.5 py-1 font-mono text-[11px] uppercase text-[#B81D13] hover:bg-[#B81D13] hover:text-[#FAF8F3] disabled:opacity-40"
-        >
-          3b. FAIL (Leak)
-        </button>
+      {/* Progressive Disclosure Controls */}
+      <div className="mt-3">
+        {stage === "idle" && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void sendMessage("START")}
+            className="pixel-btn w-full bg-[#F2B705] px-4 py-3 font-pixel text-xs font-bold uppercase tracking-wider text-[#0B0F0E]"
+          >
+            {busy ? "Dialing Santa..." : "Send START"}
+          </button>
+        )}
+
+        {stage === "started" && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void sendMessage("DEMO")}
+            className="pixel-btn w-full bg-[#F2B705] px-4 py-3 font-pixel text-xs font-bold uppercase tracking-wider text-[#0B0F0E]"
+          >
+            {busy ? "Locking Escrow..." : "Lock Demo Goal (0.1 SOL · 15m)"}
+          </button>
+        )}
+
+        {stage === "locked" && (
+          <div className="space-y-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  void sendMessage("PROOF Completed 20 push-ups on camera.")
+                }
+                className="pixel-btn bg-[#2EC4B6] px-3 py-2.5 font-pixel text-[11px] font-bold uppercase text-[#0B0F0E]"
+              >
+                {busy ? "Checking..." : "Send Photo Proof (Pass)"}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void sendMessage("FAIL")}
+                className="pixel-btn bg-[#D9383A] px-3 py-2.5 font-pixel text-[11px] font-bold uppercase text-[#FAF5E8]"
+              >
+                {busy ? "Leaking..." : "Miss Deadline (Fail)"}
+              </button>
+            </div>
+            {activeDossierUrl && (
+              <Link
+                href={activeDossierUrl}
+                className="pixel-btn block w-full bg-[#162621] px-3 py-2 text-center font-pixel text-[11px] font-bold uppercase text-[#F2B705]"
+              >
+                Open Live Dossier {activeRansomId} -&gt;
+              </Link>
+            )}
+          </div>
+        )}
+
+        {stage === "resolved" && (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {activeDossierUrl && (
+              <Link
+                href={activeDossierUrl}
+                className="pixel-btn block bg-[#F2B705] px-3 py-2.5 text-center font-pixel text-[11px] font-bold uppercase text-[#0B0F0E]"
+              >
+                Inspect Dossier {activeRansomId} -&gt;
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={handleReset}
+              className="pixel-btn bg-[#162621] px-3 py-2.5 font-pixel text-[11px] font-bold uppercase text-[#FAF5E8]"
+            >
+              Run Another Test
+            </button>
+          </div>
+        )}
       </div>
 
       {error && (
-        <p className="mt-2 font-mono text-xs text-[#B81D13]">{error}</p>
+        <p className="mt-2 border-2 border-black bg-[#D9383A]/15 px-3 py-1.5 text-xs font-bold text-[#D9383A]">
+          {error}
+        </p>
       )}
 
       <form onSubmit={handleSubmit} className="mt-3 flex gap-2">
@@ -244,17 +308,19 @@ export function BrowserTester({
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="START, DEMO, PROOF, FAIL, or Goal | 15m | 0.1 SOL"
-          className="flex-1 border border-[#141413] bg-[#FAF8F3] px-3 py-2 font-mono text-xs outline-none focus:border-[#B81D13]"
+          placeholder="Or type your own message (e.g. Run 5k | 15m | 0.2 SOL)"
+          className="flex-1 border-2 border-black bg-white px-3 py-2 text-xs text-[#0B0F0E] outline-none focus:border-[#D9383A]"
         />
         <button
           type="submit"
           disabled={busy || !input.trim()}
-          className="border border-[#141413] bg-[#141413] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-[#FAF8F3] hover:bg-[#B81D13] disabled:opacity-40"
+          className="pixel-btn bg-[#0B0F0E] px-4 py-2 font-pixel text-xs font-bold uppercase text-[#FAF5E8]"
         >
           {busy ? "..." : "Send"}
         </button>
       </form>
-    </section>
+
+      <SoundboardStrip />
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Silkscreen } from "next/font/google";
+import { PixelSnow } from "@/components/PixelSnow";
 import "./globals.css";
 
 const silkscreen = Silkscreen({
@@ -31,6 +32,7 @@ export default function RootLayout({
       className={`${silkscreen.variable} ${plexMono.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-[#0F1A17] text-[#FAF5E8] font-mono selection:bg-[#D9383A] selection:text-[#FAF5E8]">
+        <PixelSnow />
         {children}
       </body>
     </html>
