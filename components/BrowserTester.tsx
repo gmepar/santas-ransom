@@ -25,7 +25,7 @@ export function BrowserTester({
   linqLive,
   onTurnComplete,
 }: BrowserTesterProps) {
-  const [senderId, setSenderId] = useState("web-tester-local");
+  const senderRef = useRef<string>("");
   const [input, setInput] = useState("");
   const [activeRansomId, setActiveRansomId] = useState<string | undefined>(
     undefined
@@ -35,7 +35,8 @@ export function BrowserTester({
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
+  const getSenderId = () => {
+    if (senderRef.current) return senderRef.current;
     try {
       const key = "sr_tester_sender_v1";
       let stored = sessionStorage.getItem(key);
@@ -43,11 +44,13 @@ export function BrowserTester({
         stored = `web-${Math.random().toString(36).slice(2, 10)}`;
         sessionStorage.setItem(key, stored);
       }
-      setSenderId(stored);
+      senderRef.current = stored;
+      return stored;
     } catch {
-      // sessionStorage unavailable
+      senderRef.current = "web-tester-local";
+      return senderRef.current;
     }
-  }, []);
+  };
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -74,7 +77,7 @@ export function BrowserTester({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: trimmed,
-          sender: senderId,
+          sender: getSenderId(),
           channel: "web",
           ransomId: activeRansomId,
         }),
