@@ -33,7 +33,7 @@ const NOSE_SPARKS = [
 
 export function PixelRudolph({
   mood = "snitch",
-  defaultLine = "Santa holds the SOL. I run the wiretap and produce your diss track.",
+  defaultLine = "Santa holds your secret. I run the wiretap and produce your diss track.",
   alertActive = false,
   alertLine = null,
   compact = false,

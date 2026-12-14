@@ -1,26 +1,25 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { DissTrack, NaughtyReceipt, SolanaReceipt } from "@/lib/types";
+import type { DissTrack, NaughtyReceipt } from "@/lib/types";
 
 interface DissReceiptProps {
   ransomId: string;
   dissTrack?: DissTrack;
   receipt?: NaughtyReceipt;
-  solana: SolanaReceipt;
 }
 
 /**
  * Isolated Shelled AI Power-Up presentation module:
- * Renders Rudolph's retro walnut-brass cassette Diss Track player (Web Audio 92 BPM beat +
- * Web Speech vocals, or remote Shelled audioUrl when configured) and the
- * downloadable parchment thermal Naughty/Nice receipt slip.
+ * Renders Rudolph's retro walnut-brass cassette Diss Track player
+ * (optional ElevenLabs TTS stream via POST /api/diss-audio with seamless
+ * built-in Web Audio 92 BPM beat + Web Speech fallback) and the downloadable
+ * parchment thermal Naughty/Nice receipt slip.
  */
 export function DissReceipt({
   ransomId,
   dissTrack,
   receipt,
-  solana,
 }: DissReceiptProps) {
   const [playing, setPlaying] = useState(false);
   const [beatOnly, setBeatOnly] = useState(false);
@@ -215,18 +214,17 @@ export function DissReceipt({
     if (!receipt) return;
     const lines = [
       "========================================",
-      "         NORTH POLE ESCROW DESK         ",
+      "         NORTH POLE RANSOM DESK         ",
       "            SANTA'S RANSOM              ",
       "========================================",
       `RECEIPT : ${receipt.receiptNo}`,
       `CASE ID : ${ransomId}`,
       `VERDICT : ${receipt.verdict}`,
+      `HEAT    : ${receipt.heatLevel}`,
       `ISSUED  : ${receipt.issuedAt}`,
       "----------------------------------------",
       `GOAL    : ${receipt.goal}`,
-      `STAKE   : ${receipt.stakeSol} SOL`,
-      `ACTION  : ${receipt.settlementLine}`,
-      `TX SIG  : ${solana.txSignature.slice(0, 28)}...`,
+      `OUTCOME : ${receipt.outcomeLine}`,
       "----------------------------------------",
       `NOTE    : ${receipt.santaNote}`,
       "========================================",
@@ -321,12 +319,6 @@ export function DissReceipt({
             </div>
           </div>
 
-          {dissTrack.audioUrl && (
-            <div className="mt-3 border-2 border-[#8C6239] bg-[#F7EAD7] p-2">
-              <audio controls src={dissTrack.audioUrl} className="w-full" />
-            </div>
-          )}
-
           {audioError && (
             <p className="mt-2 text-xs font-bold text-[#F5B841]">{audioError}</p>
           )}
@@ -382,12 +374,12 @@ export function DissReceipt({
               <dd className="font-bold">{ransomId}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-[#6B503B]">STAKE</dt>
-              <dd className="tabular-mono font-bold">{receipt.stakeSol} SOL</dd>
+              <dt className="text-[#6B503B]">HEAT</dt>
+              <dd className="font-bold">{receipt.heatLevel}</dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-[#6B503B]">RESULT</dt>
-              <dd className="text-right font-bold">{receipt.settlementLine}</dd>
+              <dd className="text-right font-bold">{receipt.outcomeLine}</dd>
             </div>
           </dl>
 
@@ -395,15 +387,7 @@ export function DissReceipt({
             {receipt.santaNote}
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t-2 border-[#8C6239] pt-3">
-            <a
-              href={solana.explorerUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="tabular-mono font-bold text-[#1A100A] underline underline-offset-4 hover:text-[#D9383A]"
-            >
-              TX {solana.txSignature.slice(0, 12)}... (Devnet)
-            </a>
+          <div className="mt-4 flex items-center justify-end border-t-2 border-[#8C6239] pt-3">
             <button
               type="button"
               onClick={handleDownloadReceipt}

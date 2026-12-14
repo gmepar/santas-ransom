@@ -12,9 +12,11 @@ import {
   evaluateProofWithShelled,
   generateDissTrackWithShelled,
 } from "./shelled";
-import { confirmEscrowLock, refundToUser, slashToFriend } from "./solana";
 import type {
   CreateRansomInput,
+  DissTrack,
+  HeatLevel,
+  ProofCheckResult,
   PublicRansomCase,
   RansomCase,
   RedactedTurn,
@@ -27,6 +29,7 @@ interface PersistedState {
   turns: TurnRecord[];
   visits: number;
   uniqueSenders: string[];
+  seenEvents: string[];
   counter: number;
 }
 
@@ -47,80 +50,64 @@ function createSeededState(): PersistedState {
     deadlineMinutes: 60,
     createdAt: new Date(now - 9 * hour).toISOString(),
     expiresAt: new Date(now - 8 * hour).toISOString(),
-    stakeSol: 0.25,
+    heatLevel: "NUCLEAR",
     confession:
       "I told my co-founder I was refactoring auth while playing Balatro for four hours.",
     ownerPhone: "+1 555-0112",
     ownerHash: hashSenderId("seed-case-1042"),
     friendName: "Maya",
-    friendPhone: "+1 555-0148",
+    witnessCode: "JOIN SR-1042",
+    witnessVerified: true,
+    witnessJoinedAt: new Date(now - 8.8 * hour).toISOString(),
     status: "LEAKED",
-    solana: {
-      mode: "devnet-mock",
-      intentId: "INT-SR1042AA",
-      escrowPubkey: "SntRnsm7xQ4vK9pL2mN8wB5cD6fG3hJ1kM4nP9qR2vX",
-      payUrl:
-        "solana:SntRnsm7xQ4vK9pL2mN8wB5cD6fG3hJ1kM4nP9qR2vX?amount=0.25&label=Santas+Ransom",
-      txSignature:
-        "4xKp9vN2mR8qL5wB7cD3fG1hJ6kM9nP2qR5sT8uV1wX4yZ7aB3cD6eF9gH2jK5mN8",
-      status: "SLASHED",
-      amountSol: 0.25,
-      recipientLabel: "Maya (Escrow Payout)",
-      timestamp: new Date(now - 8 * hour).toISOString(),
-      explorerUrl:
-        "https://solscan.io/tx/4xKp9vN2mR8qL5wB7cD3fG1hJ6kM9nP2qR5sT8uV1wX4yZ7aB3cD6eF9gH2jK5mN8?cluster=devnet",
-    },
-    claimCode: "CLM-88K2NP",
     resolvedAt: new Date(now - 8 * hour).toISOString(),
     friendBetrayalText: [
-      "[iMessage to Maya · ***-0148]",
-      'Your friend failed "Ship v1 before 11 PM" on Case SR-1042.',
-      "Payout: 0.25 SOL ready under claim code CLM-88K2NP.",
+      "[Alert for Witness Maya · Case SR-1042]",
+      'Your friend failed "Ship v1 before 11 PM" (NUCLEAR pact).',
       'Unsealed confession: "I told my co-founder I was refactoring auth while playing Balatro for four hours."',
-      "Attached: 1 custom diss track. Do not let them live this down.",
+      "Attached: Rudolph's 8-bar diss tape. Do not let them live this down.",
     ].join("\n"),
     dissTrack: {
       title: 'COAL FOR "SHIP V1 BEFORE 11"',
       bpm: 92,
       bars: [
-        'Clock hit zero on "Ship v1 before 11 PM", not a single receipt in the thread,',
-        "Staked 0.25 SOL with your chest out, then folded right back into bed.",
-        "North Pole ledger never blinks, escrow just cleared to Maya,",
-        "Told the Slack channel 'deep in auth' while drawing jokers like a pariah.",
-        "Unsealed the envelope clean, read the line right out of your file:",
+        'Clock hit zero on "Ship v1 before 11 PM", zero proof sitting in the thread,',
+        "Swore it was a nuclear sprint, then folded right back into bed.",
+        "North Pole wiretap never blinks, Rudolph bounced the beat for Maya,",
+        "Told the Slack channel deep in auth while drawing jokers like a pariah.",
+        "Unsealed the envelope clean, read the secret right out of your file:",
         '"I told my co-founder I was refactoring auth while playing Balatro for four hours", sent down the dial.',
-        "No chimney, no mercy, just bells and a public stamp in red ink,",
-        "Keep your next promise on time, or fund Maya's next dinner and drink.",
+        "No chimney, no mercy, just bells and a LEAKED stamp in red ink,",
+        "Keep your next promise on time, before Maya shares this link.",
       ],
-      summaryLine: "0.25 SOL slashed to Maya. Confession unsealed.",
+      summaryLine: "Confession unsealed for Maya. Diss tape live.",
       engine: "local-fallback",
     },
     receipt: {
-      receiptNo: "NP-SR1042-SLH",
+      receiptNo: "NP-SR1042-LEAK",
       issuedAt: new Date(now - 8 * hour).toISOString(),
       verdict: "NAUGHTY",
       goal: "Ship v1 before 11 PM",
-      stakeSol: 0.25,
-      settlementLine: "SLASHED 0.25 SOL TO MAYA",
-      santaNote: "Zero proof received. Stake wired to Maya. Diss track released.",
+      heatLevel: "NUCLEAR",
+      outcomeLine: "EXPOSED DIRECTLY TO MAYA ON IMESSAGE",
+      santaNote: "Zero photo proof received. Confession unsealed. Diss tape live.",
       engine: "local-fallback",
     },
     thread: [
       {
         id: "seed-1042-1",
         sender: "santa",
-        text: 'Case SR-1042 logged. 0.25 SOL locked on "Ship v1 before 11 PM". Clock: 60 minutes. Reply with photo proof before zero, or Maya gets the SOL, the confession, and the track.',
+        text: 'Case SR-1042 sealed (NUCLEAR). Goal: "Ship v1 before 11 PM" (60m). Text photo proof before zero, or Maya gets the unsealed confession and Rudolph\'s diss track.',
         timestamp: new Date(now - 9 * hour).toISOString(),
       },
       {
         id: "seed-1042-2",
         sender: "friend_alert",
         text: [
-          "[iMessage to Maya · ***-0148]",
-          'Your friend failed "Ship v1 before 11 PM" on Case SR-1042.',
-          "Payout: 0.25 SOL ready under claim code CLM-88K2NP.",
+          "[Alert for Witness Maya · Case SR-1042]",
+          'Your friend failed "Ship v1 before 11 PM" (NUCLEAR pact).',
           'Unsealed confession: "I told my co-founder I was refactoring auth while playing Balatro for four hours."',
-          "Attached: 1 custom diss track. Do not let them live this down.",
+          "Attached: Rudolph's 8-bar diss tape. Do not let them live this down.",
         ].join("\n"),
         timestamp: new Date(now - 8 * hour).toISOString(),
       },
@@ -134,35 +121,22 @@ function createSeededState(): PersistedState {
     deadlineMinutes: 60,
     createdAt: new Date(now - 5 * hour).toISOString(),
     expiresAt: new Date(now - 4 * hour).toISOString(),
-    stakeSol: 0.15,
+    heatLevel: "SPICY",
     confession:
       "I bought a marathon bumper sticker and never ran past a bus stop.",
     ownerPhone: "+1 555-0133",
     ownerHash: hashSenderId("seed-case-1087"),
     friendName: "Devon",
-    friendPhone: "+1 555-0172",
+    witnessCode: "JOIN SR-1087",
+    witnessVerified: false,
     status: "CLEARED",
-    solana: {
-      mode: "devnet-mock",
-      intentId: "INT-SR1087BB",
-      escrowPubkey: "SntRnsm7xQ4vK9pL2mN8wB5cD6fG3hJ1kM4nP9qR2vX",
-      payUrl:
-        "solana:SntRnsm7xQ4vK9pL2mN8wB5cD6fG3hJ1kM4nP9qR2vX?amount=0.15&label=Santas+Ransom",
-      txSignature:
-        "2mR7pQ4nK9vL3wB8cD5fG2hJ7kM1nP4qR6sT9uV2wX5yZ8aB4cD7eF1gH3jK6mN9",
-      status: "REFUNDED",
-      amountSol: 0.15,
-      recipientLabel: "Original Staker Wallet (Devnet Mock)",
-      timestamp: new Date(now - 4.3 * hour).toISOString(),
-      explorerUrl:
-        "https://solscan.io/tx/2mR7pQ4nK9vL3wB8cD5fG2hJ7kM1nP4qR6sT9uV2wX5yZ8aB4cD7eF1gH3jK6mN9?cluster=devnet",
-    },
     proofCaption: "Strava 5.04 km screenshot in pouring rain. Shoes ruined.",
     proofResult: {
+      passed: true,
       verdict: "CLEARED",
+      observed: "Wet running shoes and a 5.04 km outdoor activity log.",
       santaReply:
-        'Photo logged for "Run 5k in the rain". Reluctantly cleared. 0.15 SOL released back to your wallet. Dry your socks.',
-      confidence: 0.96,
+        'Verified 5.04 km in the rain. Reluctantly cleared. Your bumper sticker confession stays locked away. Dry your socks.',
       engine: "local-fallback",
       checkedAt: new Date(now - 4.3 * hour).toISOString(),
     },
@@ -171,10 +145,10 @@ function createSeededState(): PersistedState {
       issuedAt: new Date(now - 4.3 * hour).toISOString(),
       verdict: "NICE",
       goal: "Run 5k in the rain",
-      stakeSol: 0.15,
-      settlementLine: "REFUNDED 0.15 SOL TO STAKER",
+      heatLevel: "SPICY",
+      outcomeLine: "CONFESSION STAYED SEALED · NICE LIST",
       santaNote:
-        'Photo logged for "Run 5k in the rain". Reluctantly cleared. 0.15 SOL released back to your wallet.',
+        "Verified 5.04 km in the rain. Reluctantly cleared. Confession remains sealed.",
       engine: "local-fallback",
     },
     resolvedAt: new Date(now - 4.3 * hour).toISOString(),
@@ -182,7 +156,7 @@ function createSeededState(): PersistedState {
       {
         id: "seed-1087-1",
         sender: "santa",
-        text: 'Case SR-1087 logged. 0.15 SOL locked on "Run 5k in the rain". Clock: 60 minutes. Reply with photo proof before zero, or Devon gets the SOL, the confession, and the track.',
+        text: 'Case SR-1087 sealed (SPICY). Goal: "Run 5k in the rain" (60m). Text photo proof before zero, or Devon gets your unsealed confession and Rudolph\'s diss track.',
         timestamp: new Date(now - 5 * hour).toISOString(),
       },
       {
@@ -195,7 +169,7 @@ function createSeededState(): PersistedState {
       {
         id: "seed-1087-3",
         sender: "santa",
-        text: 'Photo logged for "Run 5k in the rain". Reluctantly cleared. 0.15 SOL released back to your wallet. Dry your socks.',
+        text: "Verified 5.04 km in the rain. Reluctantly cleared. Your bumper sticker confession stays locked away. Dry your socks.",
         timestamp: new Date(now - 4.3 * hour).toISOString(),
       },
     ],
@@ -208,80 +182,64 @@ function createSeededState(): PersistedState {
     deadlineMinutes: 60,
     createdAt: new Date(now - 3 * hour).toISOString(),
     expiresAt: new Date(now - 2 * hour).toISOString(),
-    stakeSol: 0.5,
+    heatLevel: "NUCLEAR",
     confession:
       "I tipped $14 to get two gas station burritos delivered across the street.",
     ownerPhone: "+1 555-0166",
     ownerHash: hashSenderId("seed-case-1103"),
     friendName: "Sam",
-    friendPhone: "+1 555-0194",
+    witnessCode: "JOIN SR-1103",
+    witnessVerified: true,
+    witnessJoinedAt: new Date(now - 2.7 * hour).toISOString(),
     status: "LEAKED",
-    solana: {
-      mode: "devnet-mock",
-      intentId: "INT-SR1103CC",
-      escrowPubkey: "SntRnsm7xQ4vK9pL2mN8wB5cD6fG3hJ1kM4nP9qR2vX",
-      payUrl:
-        "solana:SntRnsm7xQ4vK9pL2mN8wB5cD6fG3hJ1kM4nP9qR2vX?amount=0.5&label=Santas+Ransom",
-      txSignature:
-        "7qR5nK2vL8mP4wB9cD1fG6hJ3kM8nP5qR2sT7uV4wX9yZ1aB6cD3eF8gH5jK2mN4",
-      status: "SLASHED",
-      amountSol: 0.5,
-      recipientLabel: "Sam (Escrow Payout)",
-      timestamp: new Date(now - 2 * hour).toISOString(),
-      explorerUrl:
-        "https://solscan.io/tx/7qR5nK2vL8mP4wB9cD1fG6hJ3kM8nP5qR2sT7uV4wX9yZ1aB6cD3eF8gH5jK2mN4?cluster=devnet",
-    },
-    claimCode: "CLM-44Q9RT",
     resolvedAt: new Date(now - 2 * hour).toISOString(),
     friendBetrayalText: [
-      "[iMessage to Sam · ***-0194]",
-      'Your friend failed "Zero DoorDash for 24 hours" on Case SR-1103.',
-      "Payout: 0.5 SOL ready under claim code CLM-44Q9RT.",
+      "[Alert for Witness Sam · Case SR-1103]",
+      'Your friend failed "Zero DoorDash for 24 hours" (NUCLEAR pact).',
       'Unsealed confession: "I tipped $14 to get two gas station burritos delivered across the street."',
-      "Attached: 1 custom diss track. Do not let them live this down.",
+      "Attached: Rudolph's 8-bar diss tape. Do not let them live this down.",
     ].join("\n"),
     dissTrack: {
       title: 'COAL FOR "ZERO DOORDASH FOR 24"',
       bpm: 92,
       bars: [
         'Clock hit zero on "Zero DoorDash for 24 hours", grease stain right on the sleeve,',
-        "Staked 0.5 SOL on cooking pasta, folded faster than you'd believe.",
-        "North Pole ledger never blinks, escrow just cleared to Sam,",
+        "Swore you would cook real pasta, folded faster than Sam would believe.",
+        "North Pole wiretap never blinks, Rudolph bounced the beat for Sam,",
         "You paid delivery fees on microwave foil and called it a meal plan.",
-        "Unsealed the envelope clean, read the line right out of your file:",
+        "Unsealed the envelope clean, read the secret right out of your file:",
         '"I tipped $14 to get two gas station burritos delivered across the street", sent down the dial.',
-        "No chimney, no mercy, just bells and a public stamp in red ink,",
-        "Keep your next promise on time, or fund Sam's next dinner and drink.",
+        "No chimney, no mercy, just bells and a LEAKED stamp in red ink,",
+        "Keep your next promise on time, before Sam shares this link.",
       ],
-      summaryLine: "0.5 SOL slashed to Sam. Confession unsealed.",
+      summaryLine: "Confession unsealed for Sam. Diss tape live.",
       engine: "local-fallback",
     },
     receipt: {
-      receiptNo: "NP-SR1103-SLH",
+      receiptNo: "NP-SR1103-LEAK",
       issuedAt: new Date(now - 2 * hour).toISOString(),
       verdict: "NAUGHTY",
       goal: "Zero DoorDash for 24 hours",
-      stakeSol: 0.5,
-      settlementLine: "SLASHED 0.5 SOL TO SAM",
-      santaNote: "Deadline missed. 0.5 SOL routed to Sam. Confession unsealed.",
+      heatLevel: "NUCLEAR",
+      outcomeLine: "EXPOSED DIRECTLY TO SAM ON IMESSAGE",
+      santaNote: "Deadline missed. Confession unsealed. Diss tape live.",
       engine: "local-fallback",
     },
     thread: [
       {
         id: "seed-1103-1",
         sender: "santa",
-        text: 'Case SR-1103 logged. 0.5 SOL locked on "Zero DoorDash for 24 hours". Clock: 60 minutes. Reply with photo proof before zero, or Sam gets the SOL, the confession, and the track.',
+        text: 'Case SR-1103 sealed (NUCLEAR). Goal: "Zero DoorDash for 24 hours" (60m). Text photo proof before zero, or Sam gets the unsealed confession and Rudolph\'s diss track.',
         timestamp: new Date(now - 3 * hour).toISOString(),
       },
       {
         id: "seed-1103-2",
         sender: "friend_alert",
         text: [
-          "[iMessage to Sam · ***-0194]",
-          'Your friend failed "Zero DoorDash for 24 hours" on Case SR-1103.',
-          "Payout: 0.5 SOL ready under claim code CLM-44Q9RT.",
+          "[Alert for Witness Sam · Case SR-1103]",
+          'Your friend failed "Zero DoorDash for 24 hours" (NUCLEAR pact).',
           'Unsealed confession: "I tipped $14 to get two gas station burritos delivered across the street."',
-          "Attached: 1 custom diss track. Do not let them live this down.",
+          "Attached: Rudolph's 8-bar diss tape. Do not let them live this down.",
         ].join("\n"),
         timestamp: new Date(now - 2 * hour).toISOString(),
       },
@@ -297,7 +255,7 @@ function createSeededState(): PersistedState {
       senderHash: case1.ownerHash,
       inboundRaw: "START",
       outboundRaw:
-        "North Pole Escrow Desk. State your pact: Goal | 1m/15m/1h | Stake SOL | Confession | Friend Name + Phone. Or send DEMO.",
+        "North Pole Ransom Desk. Tell me your goal, deadline, and the secret you are risking if you flake. Or reply DEMO.",
       action: "START",
     },
     {
@@ -307,7 +265,7 @@ function createSeededState(): PersistedState {
       senderHash: case2.ownerHash,
       inboundRaw: "PROOF Strava 5.04 km screenshot in pouring rain.",
       outboundRaw:
-        'Case SR-1087 CLEARED. 0.15 SOL refunded. Dossier: /ransom/SR-1087',
+        "Case SR-1087 CLEARED. Confession stayed sealed. Dossier: /ransom/SR-1087",
       ransomId: "SR-1087",
       action: "PROOF",
       sensitiveNames: ["Devon"],
@@ -320,7 +278,7 @@ function createSeededState(): PersistedState {
       senderHash: case3.ownerHash,
       inboundRaw: "FAIL",
       outboundRaw:
-        'Case SR-1103 LEAKED. 0.5 SOL sent to Sam (+1 555-0194). Confession leaked: "I tipped $14 to get two gas station burritos delivered across the street." Dossier: /ransom/SR-1103',
+        'Case SR-1103 LEAKED. Alerted witness Sam. Confession leaked: "I tipped $14 to get two gas station burritos delivered across the street." Dossier: /ransom/SR-1103',
       ransomId: "SR-1103",
       action: "FAIL",
       sensitiveNames: ["Sam"],
@@ -333,34 +291,40 @@ function createSeededState(): PersistedState {
     turns: seededTurns,
     visits: 0,
     uniqueSenders: [],
+    seenEvents: [],
     counter: 2040,
   };
 }
 
 const globalStore = globalThis as unknown as {
-  __santasRansomState?: PersistedState;
+  __santasRansomSocialState?: PersistedState;
 };
 
 function loadState(): PersistedState {
-  if (globalStore.__santasRansomState) {
-    return globalStore.__santasRansomState;
+  if (globalStore.__santasRansomSocialState) {
+    return globalStore.__santasRansomSocialState;
   }
 
   try {
     if (existsSync(DATA_FILE)) {
       const raw = readFileSync(DATA_FILE, "utf8");
       const parsed = JSON.parse(raw) as PersistedState;
-      if (Array.isArray(parsed.ransoms) && Array.isArray(parsed.turns)) {
-        globalStore.__santasRansomState = parsed;
+      const validV2Shape =
+        Array.isArray(parsed.ransoms) &&
+        Array.isArray(parsed.turns) &&
+        parsed.ransoms.every((r) => typeof r.heatLevel === "string");
+      if (validV2Shape) {
+        if (!Array.isArray(parsed.seenEvents)) parsed.seenEvents = [];
+        globalStore.__santasRansomSocialState = parsed;
         return parsed;
       }
     }
   } catch {
-    // Read-only or corrupt disk cache; start cleanly from seeded state
+    // Ignore stale or unreadable cache
   }
 
   const fresh = createSeededState();
-  globalStore.__santasRansomState = fresh;
+  globalStore.__santasRansomSocialState = fresh;
   saveState(fresh);
   return fresh;
 }
@@ -373,8 +337,23 @@ function saveState(state: PersistedState): void {
     }
     writeFileSync(DATA_FILE, JSON.stringify(state, null, 2), "utf8");
   } catch {
-    // Switch cleanly to in-memory fallback on EROFS / read-only serverless runtimes
     diskWritable = false;
+  }
+}
+
+export function hasSeenWebhookEvent(eventId: string): boolean {
+  const state = loadState();
+  return state.seenEvents.includes(eventId);
+}
+
+export function markWebhookEventSeen(eventId: string): void {
+  const state = loadState();
+  if (!state.seenEvents.includes(eventId)) {
+    state.seenEvents.push(eventId);
+    if (state.seenEvents.length > 500) {
+      state.seenEvents = state.seenEvents.slice(-500);
+    }
+    saveState(state);
   }
 }
 
@@ -429,18 +408,47 @@ export function getLatestLockedForSender(
   );
 }
 
+export function attachWitnessToRansom(params: {
+  ransomId: string;
+  witnessChatId?: string;
+  witnessLabel?: string;
+}): RansomCase | null {
+  const state = loadState();
+  const ransom = state.ransoms.find(
+    (r) => r.id.toUpperCase() === params.ransomId.trim().toUpperCase()
+  );
+  if (!ransom) return null;
+
+  ransom.witnessVerified = true;
+  if (params.witnessChatId) {
+    ransom.witnessChatId = params.witnessChatId;
+  }
+  if (params.witnessLabel && !ransom.friendName) {
+    ransom.friendName = params.witnessLabel;
+  }
+  ransom.witnessJoinedAt = new Date().toISOString();
+  ransom.thread.push({
+    id: `witness-${Date.now().toString(36)}`,
+    sender: "santa",
+    text: `Witness ${ransom.friendName} verified via ${ransom.witnessCode}. If you miss zero, they get the iMessage alert directly.`,
+    timestamp: ransom.witnessJoinedAt,
+  });
+  saveState(state);
+  return ransom;
+}
+
 export function rehydrateRansomIfMissing(snapshot: {
   id: string;
   goal: string;
   deadlineMinutes: 1 | 15 | 60;
   createdAt: string;
   expiresAt: string;
-  stakeSol: number;
+  heatLevel?: HeatLevel;
   confession?: string;
   friendName: string;
-  friendPhoneMasked?: string;
+  witnessCode?: string;
+  witnessVerified?: boolean;
   ownerPhoneMasked?: string;
-  solana?: RansomCase["solana"];
   thread?: RansomCase["thread"];
 }): RansomCase {
   const existing = getRansomById(snapshot.id);
@@ -449,17 +457,15 @@ export function rehydrateRansomIfMissing(snapshot: {
   const state = loadState();
   const id = snapshot.id.trim().toUpperCase();
   const goal = snapshot.goal.trim() || "Deadline pact";
-  const stakeSol = Math.min(10, Math.max(0.01, Number(snapshot.stakeSol) || 0.1));
+  const heatLevel: HeatLevel =
+    snapshot.heatLevel === "MILD" ||
+    snapshot.heatLevel === "SPICY" ||
+    snapshot.heatLevel === "NUCLEAR"
+      ? snapshot.heatLevel
+      : "SPICY";
   const friendName = snapshot.friendName.trim() || "Alex";
   const ownerHash = hashSenderId(`rehydrated-${id}`);
-
-  const solana =
-    snapshot.solana ||
-    confirmEscrowLock({
-      stakeSol,
-      goal,
-      ransomId: id,
-    });
+  const witnessCode = snapshot.witnessCode || `JOIN ${id}`;
 
   const thread =
     snapshot.thread && snapshot.thread.length > 0
@@ -467,11 +473,11 @@ export function rehydrateRansomIfMissing(snapshot: {
       : [
           sendCheckIn({
             ransomId: id,
-            toPhone: snapshot.ownerPhoneMasked || "+1 555-0188",
             goal,
-            stakeSol,
+            heatLevel,
             deadlineMinutes: snapshot.deadlineMinutes || 15,
             friendName,
+            witnessCode,
           }),
         ];
 
@@ -482,17 +488,19 @@ export function rehydrateRansomIfMissing(snapshot: {
     createdAt: snapshot.createdAt || new Date().toISOString(),
     expiresAt:
       snapshot.expiresAt ||
-      new Date(Date.now() + (snapshot.deadlineMinutes || 15) * 60 * 1000).toISOString(),
-    stakeSol,
+      new Date(
+        Date.now() + (snapshot.deadlineMinutes || 15) * 60 * 1000
+      ).toISOString(),
+    heatLevel,
     confession:
       snapshot.confession?.trim() ||
       "I still debug with console.log and tell everyone I'm senior",
     ownerPhone: snapshot.ownerPhoneMasked || "+1 555-0188",
     ownerHash,
     friendName,
-    friendPhone: snapshot.friendPhoneMasked || "+1 555-0199",
+    witnessCode,
+    witnessVerified: Boolean(snapshot.witnessVerified),
     status: "LOCKED",
-    solana,
     thread,
   };
 
@@ -509,25 +517,20 @@ export function createRansom(input: CreateRansomInput): {
   const state = loadState();
   state.counter += 1;
   const id = `SR-${state.counter}`;
+  const witnessCode = `JOIN ${id}`;
   const createdMs = Date.now();
   const deadlineMinutes = input.deadlineMinutes;
   const expiresMs = createdMs + deadlineMinutes * 60 * 1000;
-  const ownerHash = hashSenderId(input.ownerPhone || "web-builder");
-
-  const solana = confirmEscrowLock({
-    intentId: input.intentId,
-    stakeSol: input.stakeSol,
-    goal: input.goal,
-    ransomId: id,
-  });
+  const ownerPhone = input.ownerPhone?.trim() || "web-builder";
+  const ownerHash = hashSenderId(ownerPhone);
 
   const openingCheckIn = sendCheckIn({
     ransomId: id,
-    toPhone: input.ownerPhone,
     goal: input.goal,
-    stakeSol: solana.amountSol,
+    heatLevel: input.heatLevel,
     deadlineMinutes,
     friendName: input.friendName,
+    witnessCode,
   });
 
   const ransom: RansomCase = {
@@ -536,15 +539,16 @@ export function createRansom(input: CreateRansomInput): {
     deadlineMinutes,
     createdAt: new Date(createdMs).toISOString(),
     expiresAt: new Date(expiresMs).toISOString(),
-    stakeSol: solana.amountSol,
+    heatLevel: input.heatLevel,
     confession: input.confession.trim(),
     confessionImageDataUrl: input.confessionImageDataUrl,
-    ownerPhone: input.ownerPhone.trim(),
+    ownerPhone,
     ownerHash,
-    friendName: input.friendName.trim(),
-    friendPhone: input.friendPhone.trim(),
+    ownerChatId: input.ownerChatId,
+    friendName: input.friendName.trim() || "Your Friend",
+    witnessCode,
+    witnessVerified: false,
     status: "LOCKED",
-    solana,
     thread: [openingCheckIn],
   };
 
@@ -561,9 +565,13 @@ export function createRansom(input: CreateRansomInput): {
   };
 }
 
-export async function passRansom(
+export async function resolveProofOnRansom(
   id: string,
-  params: { proofCaption?: string; proofImageDataUrl?: string }
+  params: {
+    proofCaption?: string;
+    proofImageDataUrl?: string;
+    precomputedCheck?: ProofCheckResult;
+  }
 ): Promise<RansomCase | null> {
   const state = loadState();
   const ransom = state.ransoms.find(
@@ -577,42 +585,52 @@ export async function passRansom(
     caption: params.proofCaption,
     hasImage,
   });
-  const check = await evaluateProofWithShelled({
-    goal: ransom.goal,
-    stakeSol: ransom.stakeSol,
-    proofCaption: params.proofCaption,
-    hasImage,
-  });
 
-  ransom.status = "CLEARED";
+  const check =
+    params.precomputedCheck ||
+    (await evaluateProofWithShelled({
+      goal: ransom.goal,
+      heatLevel: ransom.heatLevel,
+      proofCaption: params.proofCaption,
+      hasImage,
+    }));
+
   ransom.proofImageDataUrl = params.proofImageDataUrl;
   ransom.proofCaption =
-    params.proofCaption?.trim() || "Photo proof received before zero.";
+    params.proofCaption?.trim() ||
+    (hasImage ? "Photo proof submitted." : "Text proof submitted.");
   ransom.proofResult = check;
-  ransom.solana = refundToUser(ransom.solana);
-  ransom.resolvedAt = new Date().toISOString();
-  ransom.receipt = buildNaughtyReceipt({
-    ransomId: ransom.id,
-    verdict: "NICE",
-    goal: ransom.goal,
-    stakeSol: ransom.stakeSol,
-    friendName: ransom.friendName,
-    santaNote: check.santaReply,
-    engine: check.engine,
-  });
+
+  if (check.passed) {
+    ransom.status = "CLEARED";
+    ransom.resolvedAt = new Date().toISOString();
+    ransom.receipt = buildNaughtyReceipt({
+      ransomId: ransom.id,
+      verdict: "NICE",
+      goal: ransom.goal,
+      heatLevel: ransom.heatLevel,
+      friendName: ransom.friendName,
+      witnessVerified: ransom.witnessVerified,
+      santaNote: check.santaReply,
+      engine: check.engine,
+    });
+  }
 
   ransom.thread.push(userMsg, {
-    id: `santa-clr-${Date.now().toString(36)}`,
+    id: `santa-chk-${Date.now().toString(36)}`,
     sender: "santa",
     text: check.santaReply,
-    timestamp: ransom.resolvedAt,
+    timestamp: check.checkedAt,
   });
 
   saveState(state);
   return ransom;
 }
 
-export async function failRansom(id: string): Promise<RansomCase | null> {
+export async function failRansom(
+  id: string,
+  precomputedDissTrack?: DissTrack
+): Promise<RansomCase | null> {
   const state = loadState();
   const ransom = state.ransoms.find(
     (r) => r.id.toUpperCase() === id.trim().toUpperCase()
@@ -620,26 +638,25 @@ export async function failRansom(id: string): Promise<RansomCase | null> {
   if (!ransom) return null;
   if (ransom.status !== "LOCKED") return ransom;
 
-  const slashed = slashToFriend(ransom.solana, ransom.friendName);
-  const dissTrack = await generateDissTrackWithShelled({
-    goal: ransom.goal,
-    stakeSol: ransom.stakeSol,
-    confession: ransom.confession,
-    friendName: ransom.friendName,
-  });
+  const dissTrack =
+    precomputedDissTrack ||
+    (await generateDissTrackWithShelled({
+      goal: ransom.goal,
+      heatLevel: ransom.heatLevel,
+      confession: ransom.confession,
+      friendName: ransom.friendName,
+    }));
+
   const betrayal = sendFriendBetrayalAlert({
     ransomId: ransom.id,
     friendName: ransom.friendName,
-    friendPhone: ransom.friendPhone,
+    witnessVerified: ransom.witnessVerified,
     goal: ransom.goal,
-    stakeSol: ransom.stakeSol,
+    heatLevel: ransom.heatLevel,
     confession: ransom.confession,
-    claimCode: slashed.claimCode,
   });
 
   ransom.status = "LEAKED";
-  ransom.solana = slashed.receipt;
-  ransom.claimCode = slashed.claimCode;
   ransom.dissTrack = dissTrack;
   ransom.friendBetrayalText = betrayal.alertText;
   ransom.resolvedAt = new Date().toISOString();
@@ -647,17 +664,22 @@ export async function failRansom(id: string): Promise<RansomCase | null> {
     ransomId: ransom.id,
     verdict: "NAUGHTY",
     goal: ransom.goal,
-    stakeSol: ransom.stakeSol,
+    heatLevel: ransom.heatLevel,
     friendName: ransom.friendName,
+    witnessVerified: ransom.witnessVerified,
     santaNote: dissTrack.summaryLine,
     engine: dissTrack.engine,
   });
+
+  const dispatchNote = ransom.witnessVerified
+    ? `Clock expired on "${ransom.goal}". Exposed directly to witness ${ransom.friendName} on iMessage. Diss track live.`
+    : `Clock expired on "${ransom.goal}". Confession unsealed publicly and diss track live (ready to forward to ${ransom.friendName}).`;
 
   ransom.thread.push(
     {
       id: `santa-fail-${Date.now().toString(36)}`,
       sender: "santa",
-      text: `Clock expired on "${ransom.goal}". ${ransom.stakeSol} SOL slashed to ${ransom.friendName} (claim ${slashed.claimCode}). Confession unsealed. Track queued.`,
+      text: dispatchNote,
       timestamp: ransom.resolvedAt,
     },
     betrayal.threadMessage

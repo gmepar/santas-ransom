@@ -6,11 +6,15 @@ import type {
   TurnRecord,
 } from "./types";
 
-const HASH_SALT = process.env.MS_HASH_SALT || "santas-ransom-v1-dev-salt";
+const HASH_SALT =
+  process.env.MS_HASH_SALT ||
+  process.env.MS_INGEST_KEY ||
+  "santas-ransom-v1-dev-salt";
 
-export function hashSenderId(rawSender: string): string {
+export function hashSenderId(rawSender: string, customSecret?: string): string {
   const normalized = rawSender.trim().toLowerCase() || "anonymous-web-tester";
-  const digest = createHmac("sha256", HASH_SALT)
+  const secret = customSecret || HASH_SALT;
+  const digest = createHmac("sha256", secret)
     .update(normalized)
     .digest("hex")
     .slice(0, 24);
@@ -53,12 +57,12 @@ export function redactText(
     return `***-${digits.slice(-4)}`;
   });
 
-  // Mask explicit confession / friend fields in one-liner commands
+  // Mask explicit confession / friend fields
   out = out.replace(/(confession\s*[:=-]\s*)([^|\n]+)/gi, "$1[REDACTED]");
   out = out.replace(/(friend\s*[:=-]\s*)([^|\n]+)/gi, "$1[REDACTED]");
-
-  // Mask quoted confessions in Santa replies
+  out = out.replace(/(witness\s*[:=-]\s*)([^|\n]+)/gi, "$1[REDACTED]");
   out = out.replace(/(Confession leaked:\s*")([^"]+)(")/gi, "$1[REDACTED]$3");
+  out = out.replace(/(Unsealed confession:\s*")([^"]+)(")/gi, "$1[REDACTED]$3");
 
   for (const snippet of options?.snippets ?? []) {
     const clean = snippet.trim();
@@ -105,7 +109,7 @@ export function toPublicRansom(record: RansomCase): PublicRansomCase {
     deadlineMinutes: record.deadlineMinutes,
     createdAt: record.createdAt,
     expiresAt: record.expiresAt,
-    stakeSol: record.stakeSol,
+    heatLevel: record.heatLevel,
     confessionRedacted: !isLeaked,
     confession: isLeaked
       ? record.confession
@@ -115,9 +119,10 @@ export function toPublicRansom(record: RansomCase): PublicRansomCase {
       : undefined,
     ownerPhoneMasked: maskPhone(record.ownerPhone),
     friendName: record.friendName,
-    friendPhoneMasked: maskPhone(record.friendPhone),
+    witnessCode: record.witnessCode,
+    witnessVerified: record.witnessVerified,
+    witnessJoinedAt: record.witnessJoinedAt,
     status: record.status,
-    solana: record.solana,
     thread: record.thread.map((msg) => ({
       ...msg,
       text: msg.text.replace(/(?:\+?\d[\d\s().-]{6,}\d)/g, (match) => {
@@ -131,7 +136,6 @@ export function toPublicRansom(record: RansomCase): PublicRansomCase {
     dissTrack: record.dissTrack,
     receipt: record.receipt,
     friendBetrayalText: record.friendBetrayalText,
-    claimCode: record.claimCode,
     resolvedAt: record.resolvedAt,
     seeded: record.seeded,
   };

@@ -33,8 +33,8 @@ export function WallOfShame({ ransoms }: WallOfShameProps) {
             Wall of Shame &amp; Nice List
           </h2>
           <p className="mt-0.5 text-xs text-[#B8A38C]">
-            Click any dossier to inspect proof, slashed SOL, or Rudolph&apos;s
-            diss tape.
+            Click any dossier to inspect photo proof, unsealed secrets, or
+            Rudolph&apos;s diss tape.
           </p>
         </div>
 
@@ -75,17 +75,18 @@ export function WallOfShame({ ransoms }: WallOfShameProps) {
             >
               <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:items-center">
                 <div className="min-w-0 flex-1">
-                  <div className="tabular-mono flex flex-wrap items-center gap-2 text-[11px] text-[#B8A38C]">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#B8A38C]">
                     <span className="font-pixel text-[10px] font-bold text-[#F5B841]">
                       {item.id}
                     </span>
                     <span>·</span>
-                    <span className="font-bold text-[#F7EAD7]">
-                      {item.stakeSol} SOL
+                    <span className="font-pixel text-[9px] uppercase text-[#F7EAD7]">
+                      {item.heatLevel}
                     </span>
                     <span>·</span>
                     <span>
-                      Friend: {item.friendName} ({item.friendPhoneMasked})
+                      Witness: {item.friendName}
+                      {item.witnessVerified ? " (Live)" : ""}
                     </span>
                   </div>
                   <p className="mt-1 text-sm font-bold tracking-tight text-[#F7EAD7] group-hover:text-[#F5B841]">
@@ -104,7 +105,9 @@ export function WallOfShame({ ransoms }: WallOfShameProps) {
                         <span className="font-pixel text-[9px] font-bold uppercase text-[#4CD4A9]">
                           CLEARED:{" "}
                         </span>
-                        {item.proofCaption || "Photo proof accepted on time."}
+                        {item.proofResult?.observed ||
+                          item.proofCaption ||
+                          "Photo proof verified on time."}
                       </>
                     ) : (
                       <span className="font-pixel text-[9px] uppercase text-[#F5B841]">

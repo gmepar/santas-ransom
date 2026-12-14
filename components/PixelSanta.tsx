@@ -15,18 +15,18 @@ interface PixelSantaProps {
 }
 
 const POKE_LINES = [
-  "I said DON'T poke the escrow boss.",
-  "Poke me again and I double your stake.",
+  "I said DON'T poke the ransom boss.",
+  "Poke me again and I turn your pact NUCLEAR.",
   "Bold move for someone who still hasn't shipped.",
   "Every poke adds two bars to Rudolph's diss track.",
   "Deal with it. Coal dispatched. Clock is ticking.",
-  "Still poking? Your friend already picked out dinner.",
+  "Still poking? Your witness is waiting for the leak.",
 ];
 
 const COOKIE_LINES = [
   "Nice bribe. Still snitching if you flake.",
   "Chocolate chip buys zero extensions. Send photo proof.",
-  "Cookie accepted. Escrow stays bolted shut.",
+  "Cookie accepted. Confession stays bolted shut.",
 ];
 
 const COAL_PARTICLES = [
@@ -42,7 +42,7 @@ const COAL_PARTICLES = [
 
 export function PixelSanta({
   mood = "cool",
-  defaultLine = "Bet SOL you'll actually do it. Spoiler: you won't.",
+  defaultLine = "Risk your secret that you'll actually finish. Spoiler: you won't.",
   goldEyes = false,
   showBribe = false,
   compact = false,
@@ -317,7 +317,7 @@ export function PixelSanta({
                 ? "CLEARED"
                 : activeMood === "watching"
                 ? "WATCHING"
-                : "ESCROW BOSS"}
+                : "RANSOM BOSS"}
             </span>
           </button>
 
@@ -367,7 +367,7 @@ export function PixelSanta({
         <div className="noir-parchment px-3 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-pixel text-[9px] font-bold uppercase text-[#D9383A]">
-              SANTA · ESCROW BOSS
+              SANTA · RANSOM BOSS
             </span>
             {pokeCount > 0 && (
               <span className="font-pixel text-[9px] text-[#6B503B]">

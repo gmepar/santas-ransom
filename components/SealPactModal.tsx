@@ -2,34 +2,28 @@
 
 import { useState } from "react";
 import { playClick } from "@/lib/sfx";
-import type { SolanaStakeIntent } from "@/lib/types";
+import type { PublicRansomCase } from "@/lib/types";
 
-interface LockEscrowModalProps {
-  intent: SolanaStakeIntent;
-  goal: string;
-  deadlineMinutes: number;
-  friendName: string;
-  submitting: boolean;
-  error: string | null;
-  onConfirmDemo: () => void;
+interface SealPactModalProps {
+  ransom: PublicRansomCase;
+  linqNumber: string;
+  onOpenDossier: () => void;
   onClose: () => void;
 }
 
-export function LockEscrowModal({
-  intent,
-  goal,
-  deadlineMinutes,
-  friendName,
-  submitting,
-  error,
-  onConfirmDemo,
+export function SealPactModal({
+  ransom,
+  linqNumber,
+  onOpenDossier,
   onClose,
-}: LockEscrowModalProps) {
+}: SealPactModalProps) {
   const [copied, setCopied] = useState(false);
 
-  const handleCopy = async () => {
+  const inviteMessage = `I just sealed a Santa's Ransom pact ("${ransom.goal}", ${ransom.deadlineMinutes}m). Text START then "${ransom.witnessCode}" to ${linqNumber} to become my live witness. If I flake, Santa sends you my confession and a diss track.`;
+
+  const handleCopyInvite = async () => {
     try {
-      await navigator.clipboard.writeText(intent.payUrl);
+      await navigator.clipboard.writeText(inviteMessage);
       playClick();
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
@@ -43,25 +37,24 @@ export function LockEscrowModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#070402]/85 p-4"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="lock-escrow-title"
+      aria-labelledby="seal-pact-title"
     >
       <div className="noir-card w-full max-w-md overflow-hidden">
         <div className="flex items-center justify-between border-b-2 border-[#8C6239] bg-[#261912] px-5 py-3.5">
           <div>
             <p className="font-pixel text-[10px] uppercase tracking-wider text-[#F5B841]">
-              ESCROW VAULT · DEVNET DEMO
+              PACT SEALED · {ransom.heatLevel} HEAT
             </p>
             <h2
-              id="lock-escrow-title"
-              className="tabular-mono mt-0.5 font-pixel text-xl font-bold text-[#F7EAD7]"
+              id="seal-pact-title"
+              className="mt-0.5 font-pixel text-xl font-bold text-[#F7EAD7]"
             >
-              LOCK {intent.amountSol} SOL
+              CASE {ransom.id} LOCKED
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            disabled={submitting}
             className="pixel-btn bg-[#100906] px-2.5 py-1 font-pixel text-[10px] uppercase text-[#F7EAD7]"
           >
             X
@@ -69,23 +62,29 @@ export function LockEscrowModal({
         </div>
 
         <div className="p-5">
-          <div className="noir-parchment flex flex-col items-center p-4">
-            <div
-              className="h-[184px] w-[184px]"
-              dangerouslySetInnerHTML={{ __html: intent.qrSvg }}
-            />
-            <p className="mt-2 font-pixel text-[9px] uppercase text-[#6B503B]">
-              SOLANA PAY QR · SCAN OR SIMULATE
+          <div className="noir-parchment p-4">
+            <p className="font-pixel text-[10px] font-bold uppercase text-[#D9383A]">
+              OPTIONAL LIVE WITNESS CODE
+            </p>
+            <p className="mt-1.5 font-pixel text-lg font-bold tracking-wider text-[#1A100A]">
+              {ransom.witnessCode}
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#523B29]">
+              Want Santa to text <strong>{ransom.friendName}</strong> directly
+              on iMessage if you flake? Have them text <strong>START</strong>{" "}
+              then <strong>{ransom.witnessCode}</strong> to{" "}
+              <span className="tabular-mono font-bold">{linqNumber}</span>.
+              Otherwise Solo Mode exposes it right in your own dossier.
             </p>
           </div>
 
           <dl className="mt-4 space-y-1.5 border-y border-dashed border-[#8C6239]/60 py-3 text-xs">
             <div className="flex justify-between gap-4">
               <dt className="font-pixel text-[9px] uppercase text-[#B8A38C]">
-                Goal
+                Promise
               </dt>
               <dd className="truncate text-right font-semibold text-[#F7EAD7]">
-                {goal}
+                {ransom.goal}
               </dd>
             </div>
             <div className="flex justify-between gap-4">
@@ -93,48 +92,36 @@ export function LockEscrowModal({
                 Timer
               </dt>
               <dd className="tabular-mono font-semibold text-[#F5B841]">
-                {deadlineMinutes} min
+                {ransom.deadlineMinutes} min
               </dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="font-pixel text-[9px] uppercase text-[#B8A38C]">
-                Beneficiary
+                Witness
               </dt>
-              <dd className="font-semibold text-[#F7EAD7]">{friendName}</dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="font-pixel text-[9px] uppercase text-[#B8A38C]">
-                Vault
-              </dt>
-              <dd className="tabular-mono text-[11px] text-[#B8A38C]">
-                {intent.escrowPubkey.slice(0, 8)}...
-                {intent.escrowPubkey.slice(-6)}
+              <dd className="font-semibold text-[#F7EAD7]">
+                {ransom.friendName}
               </dd>
             </div>
           </dl>
 
-          {error && (
-            <p className="mt-3 border-2 border-[#D9383A] bg-[#D9383A]/15 px-3 py-2 text-xs font-bold text-[#F7EAD7]">
-              {error}
-            </p>
-          )}
-
           <div className="mt-4 flex flex-col gap-2">
             <button
               type="button"
-              onClick={onConfirmDemo}
-              disabled={submitting}
+              onClick={onOpenDossier}
               className="pixel-btn w-full bg-[#D9383A] px-4 py-3 font-pixel text-xs font-bold uppercase tracking-wider text-[#F7EAD7] hover:bg-[#E8484A]"
             >
-              {submitting ? "Sealing Vault..." : "SIMULATE LOCK (DEMO)"}
+              OPEN LIVE DOSSIER {ransom.id} -&gt;
             </button>
 
             <button
               type="button"
-              onClick={handleCopy}
+              onClick={handleCopyInvite}
               className="pixel-btn w-full bg-[#261912] px-4 py-2 font-pixel text-[10px] font-bold uppercase text-[#F5B841] hover:bg-[#38251B]"
             >
-              {copied ? "Solana Pay Link Copied" : "Copy Solana Pay URI"}
+              {copied
+                ? "Witness Invite Copied"
+                : `Copy Witness Invite (${ransom.witnessCode})`}
             </button>
           </div>
         </div>

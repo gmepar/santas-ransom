@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { playClick } from "@/lib/sfx";
-import type { PublicRansomCase, RedactedTurn, StoreCounts } from "@/lib/types";
+import type {
+  HeatLevel,
+  PublicRansomCase,
+  RedactedTurn,
+  StoreCounts,
+} from "@/lib/types";
 import { BrowserTester } from "./BrowserTester";
 import { PixelRudolph } from "./PixelRudolph";
 import { PixelSanta } from "./PixelSanta";
@@ -36,9 +41,11 @@ function actionBadgeLabel(action: RedactedTurn["action"]): string {
     case "START":
       return "CHECK-IN";
     case "CREATE":
-      return "LOCKED";
+      return "SEALED";
+    case "JOIN":
+      return "WITNESS";
     case "PROOF":
-      return "CLEARED";
+      return "PROOF";
     case "FAIL":
       return "LEAKED";
     default:
@@ -67,13 +74,17 @@ export function HomeDesk({
   const goldTimerRef = useRef<number | null>(null);
   const rudolphTimerRef = useRef<number | null>(null);
 
-  const triggerStakeHype = useCallback(() => {
+  const triggerSeverityHype = useCallback((level: HeatLevel) => {
     setGoldEyes(true);
     setRudolphAlert(true);
-    setRudolphAlertLine("Raising the stake? Mic is already hot.");
+    setRudolphAlertLine(
+      level === "NUCLEAR"
+        ? "NUCLEAR confession? My studio mic is already peaking."
+        : "Spicy secret locked. Go ahead and flake, I dare you."
+    );
     if (goldTimerRef.current) window.clearTimeout(goldTimerRef.current);
     if (rudolphTimerRef.current) window.clearTimeout(rudolphTimerRef.current);
-    goldTimerRef.current = window.setTimeout(() => setGoldEyes(false), 1000);
+    goldTimerRef.current = window.setTimeout(() => setGoldEyes(false), 1100);
     rudolphTimerRef.current = window.setTimeout(
       () => setRudolphAlert(false),
       2600
@@ -82,7 +93,7 @@ export function HomeDesk({
 
   const triggerFailHype = useCallback(() => {
     setRudolphAlert(true);
-    setRudolphAlertLine("BUSTED! Diss tape dropped. Your friend eats tonight.");
+    setRudolphAlertLine("BUSTED! Diss tape dropped. Your secret is public.");
     if (rudolphTimerRef.current) window.clearTimeout(rudolphTimerRef.current);
     rudolphTimerRef.current = window.setTimeout(
       () => setRudolphAlert(false),
@@ -144,10 +155,8 @@ export function HomeDesk({
 
   return (
     <main className="relative z-10 mx-auto max-w-[1440px] px-4 py-4">
-      {/* Full-Width Header Bar with Twinkling Lights */}
       <StatusBar counts={counts} smsHref={smsHref} />
 
-      {/* Full-Width 3-Column Bento Cockpit */}
       <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         {/* LEFT RAIL: Santa's Desk + Forbidden Controls */}
         <aside className="space-y-4 lg:col-span-3">
@@ -167,7 +176,7 @@ export function HomeDesk({
                 layout="rail"
                 showBribe
                 goldEyes={goldEyes}
-                defaultLine="Bet SOL you'll actually do it. Spoiler: you won't."
+                defaultLine="Risk your best secret that you'll actually finish. Spoiler: you won't."
               />
             </div>
 
@@ -176,19 +185,19 @@ export function HomeDesk({
                 <span className="bg-[#D9383A] px-1.5 py-0.5 font-pixel text-[9px] font-bold">
                   01
                 </span>
-                <span>Stake SOL + a secret</span>
+                <span>Risk a promise + secret</span>
               </li>
               <li className="flex items-center gap-2">
                 <span className="bg-[#F2A93B] px-1.5 py-0.5 font-pixel text-[9px] font-bold text-[#130C08]">
                   02
                 </span>
-                <span>Text photo proof</span>
+                <span>Text real photo proof</span>
               </li>
               <li className="flex items-center gap-2">
                 <span className="bg-[#4CD4A9] px-1.5 py-0.5 font-pixel text-[9px] font-bold text-[#130C08]">
                   03
                 </span>
-                <span>Pass or get exposed</span>
+                <span>Pass AI check or get roasted</span>
               </li>
             </ol>
           </section>
@@ -261,7 +270,11 @@ export function HomeDesk({
                   onFailOutcome={triggerFailHype}
                 />
               ) : (
-                <RansomForm onStakeRise={triggerStakeHype} />
+                <RansomForm
+                  linqNumber={linqNumber}
+                  onSeverityRise={triggerSeverityHype}
+                  onCaseCreated={() => void refreshLiveFeeds()}
+                />
               )}
             </div>
           </section>

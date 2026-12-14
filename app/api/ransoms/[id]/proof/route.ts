@@ -4,8 +4,8 @@ import {
   appendTurn,
   getCounts,
   getRansomById,
-  passRansom,
   rehydrateRansomIfMissing,
+  resolveProofOnRansom,
 } from "@/lib/store";
 import type { PublicRansomCase } from "@/lib/types";
 
@@ -33,13 +33,13 @@ export async function POST(
       typeof body.proofImageDataUrl === "string" &&
       body.proofImageDataUrl.startsWith("data:image/")
     ) {
-      proofImageDataUrl = body.proofImageDataUrl.slice(0, 1_500_000);
+      proofImageDataUrl = body.proofImageDataUrl.slice(0, 2_500_000);
     }
     if (body.fallbackCase?.id) {
       fallbackCase = body.fallbackCase;
     }
   } catch {
-    // Allow empty JSON body for 1-click sample proof
+    // Allow empty body
   }
 
   if (!getRansomById(id) && fallbackCase) {
@@ -49,17 +49,17 @@ export async function POST(
       deadlineMinutes: fallbackCase.deadlineMinutes,
       createdAt: fallbackCase.createdAt,
       expiresAt: fallbackCase.expiresAt,
-      stakeSol: fallbackCase.stakeSol,
+      heatLevel: fallbackCase.heatLevel,
       confession: fallbackCase.rawConfession || fallbackCase.confession,
       friendName: fallbackCase.friendName,
-      friendPhoneMasked: fallbackCase.friendPhoneMasked,
+      witnessCode: fallbackCase.witnessCode,
+      witnessVerified: fallbackCase.witnessVerified,
       ownerPhoneMasked: fallbackCase.ownerPhoneMasked,
-      solana: fallbackCase.solana,
       thread: fallbackCase.thread,
     });
   }
 
-  const updated = await passRansom(id, {
+  const updated = await resolveProofOnRansom(id, {
     proofCaption: caption,
     proofImageDataUrl,
   });
@@ -71,11 +71,12 @@ export async function POST(
     );
   }
 
+  const statusWord = updated.status === "CLEARED" ? "CLEARED" : "REJECTED";
   appendTurn({
     channel: "web",
     senderHash: updated.ownerHash,
     inboundRaw: `PROOF ${caption || "Photo proof attached"}`,
-    outboundRaw: `Case ${updated.id} CLEARED. ${updated.stakeSol} SOL refunded. Dossier: /ransom/${updated.id}`,
+    outboundRaw: `Case ${updated.id} ${statusWord}. ${updated.proofResult?.santaReply || ""} Dossier: /ransom/${updated.id}`,
     ransomId: updated.id,
     action: "PROOF",
     sensitiveNames: [updated.friendName],
@@ -85,6 +86,7 @@ export async function POST(
   return NextResponse.json(
     {
       ok: true,
+      passed: updated.proofResult?.passed ?? updated.status === "CLEARED",
       ransom: toPublicRansom(updated),
       counts: getCounts(),
     },

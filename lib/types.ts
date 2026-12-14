@@ -2,6 +2,8 @@ export type RansomStatus = "LOCKED" | "CLEARED" | "LEAKED";
 
 export type DeadlineMinutes = 1 | 15 | 60;
 
+export type HeatLevel = "MILD" | "SPICY" | "NUCLEAR";
+
 export type MessageChannel = "web" | "linq";
 
 export type ThreadSender = "santa" | "user" | "friend_alert";
@@ -14,35 +16,12 @@ export interface ThreadMessage {
   timestamp: string;
 }
 
-export interface SolanaStakeIntent {
-  mode: "devnet-mock" | "devnet-live";
-  intentId: string;
-  escrowPubkey: string;
-  amountSol: number;
-  payUrl: string;
-  qrSvg: string;
-  reference: string;
-  createdAt: string;
-}
-
-export interface SolanaReceipt {
-  mode: "devnet-mock" | "devnet-live";
-  intentId: string;
-  escrowPubkey: string;
-  payUrl: string;
-  txSignature: string;
-  status: "LOCKED" | "REFUNDED" | "SLASHED";
-  amountSol: number;
-  recipientLabel: string;
-  timestamp: string;
-  explorerUrl: string;
-}
-
 export interface ProofCheckResult {
+  passed: boolean;
   verdict: "CLEARED" | "REJECTED";
+  observed: string;
   santaReply: string;
-  confidence: number;
-  engine: "shelled-ai" | "local-fallback";
+  engine: "gemini-2.5-flash" | "shelled-ai" | "local-fallback";
   checkedAt: string;
 }
 
@@ -51,7 +30,7 @@ export interface DissTrack {
   bpm: number;
   bars: string[];
   summaryLine: string;
-  engine: "shelled-ai" | "local-fallback";
+  engine: "gemini-2.5-flash" | "shelled-ai" | "local-fallback";
   audioUrl?: string;
 }
 
@@ -60,10 +39,10 @@ export interface NaughtyReceipt {
   issuedAt: string;
   verdict: "NICE" | "NAUGHTY";
   goal: string;
-  stakeSol: number;
-  settlementLine: string;
+  heatLevel: HeatLevel;
+  outcomeLine: string;
   santaNote: string;
-  engine: "shelled-ai" | "local-fallback";
+  engine: "gemini-2.5-flash" | "shelled-ai" | "local-fallback";
 }
 
 export interface RansomCase {
@@ -72,15 +51,18 @@ export interface RansomCase {
   deadlineMinutes: DeadlineMinutes;
   createdAt: string;
   expiresAt: string;
-  stakeSol: number;
+  heatLevel: HeatLevel;
   confession: string;
   confessionImageDataUrl?: string;
   ownerPhone: string;
   ownerHash: string;
+  ownerChatId?: string;
   friendName: string;
-  friendPhone: string;
+  witnessCode: string;
+  witnessChatId?: string;
+  witnessVerified: boolean;
+  witnessJoinedAt?: string;
   status: RansomStatus;
-  solana: SolanaReceipt;
   thread: ThreadMessage[];
   proofImageDataUrl?: string;
   proofCaption?: string;
@@ -88,7 +70,6 @@ export interface RansomCase {
   dissTrack?: DissTrack;
   receipt?: NaughtyReceipt;
   friendBetrayalText?: string;
-  claimCode?: string;
   resolvedAt?: string;
   seeded?: boolean;
 }
@@ -99,15 +80,16 @@ export interface PublicRansomCase {
   deadlineMinutes: DeadlineMinutes;
   createdAt: string;
   expiresAt: string;
-  stakeSol: number;
+  heatLevel: HeatLevel;
   confessionRedacted: boolean;
   confession: string;
   confessionImageDataUrl?: string;
   ownerPhoneMasked: string;
   friendName: string;
-  friendPhoneMasked: string;
+  witnessCode: string;
+  witnessVerified: boolean;
+  witnessJoinedAt?: string;
   status: RansomStatus;
-  solana: SolanaReceipt;
   thread: ThreadMessage[];
   proofImageDataUrl?: string;
   proofCaption?: string;
@@ -115,12 +97,17 @@ export interface PublicRansomCase {
   dissTrack?: DissTrack;
   receipt?: NaughtyReceipt;
   friendBetrayalText?: string;
-  claimCode?: string;
   resolvedAt?: string;
   seeded?: boolean;
 }
 
-export type TurnAction = "START" | "CREATE" | "PROOF" | "FAIL" | "STATUS";
+export type TurnAction =
+  | "START"
+  | "CREATE"
+  | "JOIN"
+  | "PROOF"
+  | "FAIL"
+  | "STATUS";
 
 export interface TurnRecord {
   id: string;
@@ -154,13 +141,12 @@ export interface StoreCounts {
 export interface CreateRansomInput {
   goal: string;
   deadlineMinutes: DeadlineMinutes;
-  stakeSol: number;
+  heatLevel: HeatLevel;
   confession: string;
   confessionImageDataUrl?: string;
-  ownerPhone: string;
+  ownerPhone?: string;
+  ownerChatId?: string;
   friendName: string;
-  friendPhone: string;
-  intentId?: string;
   channel?: MessageChannel;
 }
 
@@ -168,9 +154,13 @@ export interface BrainRequest {
   message: string;
   sender?: string;
   channel?: MessageChannel;
+  chatId?: string;
   ransomId?: string;
   proofCaption?: string;
   proofImageDataUrl?: string;
+  mediaUrl?: string;
+  mediaMimeType?: string;
+  mediaFilename?: string;
 }
 
 export interface BrainResponse {
@@ -181,6 +171,10 @@ export interface BrainResponse {
   dossierUrl?: string;
   status?: RansomStatus;
   ransom?: PublicRansomCase;
+  witnessAlert?: {
+    chatId: string;
+    text: string;
+  };
   counts: StoreCounts;
   turn: RedactedTurn;
 }

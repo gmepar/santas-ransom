@@ -246,7 +246,7 @@ export function BrowserTester({
             onClick={() => void sendMessage("DEMO")}
             className="pixel-btn w-full bg-[#F5B841] px-4 py-2.5 font-pixel text-xs font-bold uppercase tracking-wider text-[#130C08] hover:bg-[#FFC95E]"
           >
-            {busy ? "Sealing Vault..." : "LOCK DEMO GOAL (0.1 SOL · 15M)"}
+            {busy ? "Sealing Secret..." : "SEAL DEMO PACT (SPICY · 15M)"}
           </button>
         )}
 
@@ -315,7 +315,7 @@ export function BrowserTester({
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Type a pact (e.g. Run 5k | 15m | 0.2 SOL) or PROOF / FAIL"
+          placeholder="e.g. 30 push-ups in 15m, if I fail tell Alex my secret..."
           className="flex-1 border-2 border-[#8C6239] bg-[#100906] px-3 py-2 text-xs text-[#F7EAD7] placeholder-[#8A7561] outline-none focus:border-[#F5B841]"
         />
         <button

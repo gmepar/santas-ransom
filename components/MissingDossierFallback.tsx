@@ -13,6 +13,7 @@ interface MissingDossierFallbackProps {
   id: string;
   seededRansoms: PublicRansomCase[];
   initialCounts: StoreCounts;
+  linqNumber: string;
 }
 
 function subscribeStorage(callback: () => void) {
@@ -24,6 +25,7 @@ export function MissingDossierFallback({
   id,
   seededRansoms,
   initialCounts,
+  linqNumber,
 }: MissingDossierFallbackProps) {
   const storageKey = `sr_case_v1_${id.trim().toUpperCase()}`;
 
@@ -43,7 +45,7 @@ export function MissingDossierFallback({
     if (!rawCached) return null;
     try {
       const parsed = JSON.parse(rawCached) as CachedClientCase;
-      return parsed?.ransom?.id ? parsed : null;
+      return parsed?.ransom?.id && parsed.ransom.heatLevel ? parsed : null;
     } catch {
       return null;
     }
@@ -54,6 +56,7 @@ export function MissingDossierFallback({
       <DossierClient
         initialRansom={cached.ransom}
         initialCounts={initialCounts}
+        linqNumber={linqNumber}
         cachedConfession={cached.rawConfession}
       />
     );
@@ -92,11 +95,11 @@ export function MissingDossierFallback({
                   className="noir-card-raised flex flex-wrap items-center justify-between gap-3 p-3.5 hover:border-[#F5B841]"
                 >
                   <div>
-                    <p className="tabular-mono text-[11px] text-[#B8A38C]">
+                    <p className="text-[11px] text-[#B8A38C]">
                       <span className="font-pixel text-[#F5B841]">
                         {item.id}
                       </span>{" "}
-                      · {item.stakeSol} SOL
+                      · {item.heatLevel} HEAT
                     </p>
                     <p className="text-sm font-bold text-[#F7EAD7]">
                       {item.goal}

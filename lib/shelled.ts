@@ -1,4 +1,9 @@
-import type { DissTrack, NaughtyReceipt, ProofCheckResult } from "./types";
+import type {
+  DissTrack,
+  HeatLevel,
+  NaughtyReceipt,
+  ProofCheckResult,
+} from "./types";
 
 interface ShelledCompletionConfig {
   url: string;
@@ -55,32 +60,9 @@ async function callShelledLlm(
   }
 }
 
-async function tryOptionalAudioMcp(
-  lyrics: string
-): Promise<string | undefined> {
-  const audioUrl =
-    process.env.SHELLED_MUSIC_MCP_URL?.trim() ||
-    process.env.SHELLED_VOICE_MCP_URL?.trim();
-  if (!audioUrl) return undefined;
-
-  try {
-    const res = await fetch(audioUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: lyrics, style: "deadpan holiday boom-bap" }),
-      signal: AbortSignal.timeout(3500),
-    });
-    if (!res.ok) return undefined;
-    const data = (await res.json()) as { audio_url?: string; url?: string };
-    return data.audio_url || data.url;
-  } catch {
-    return undefined;
-  }
-}
-
 export async function evaluateProofWithShelled(params: {
   goal: string;
-  stakeSol: number;
+  heatLevel: HeatLevel;
   proofCaption?: string;
   hasImage: boolean;
 }): Promise<ProofCheckResult> {
@@ -88,36 +70,38 @@ export async function evaluateProofWithShelled(params: {
   const caption = params.proofCaption?.trim() || "Photo attachment submitted";
 
   const llmReply = await callShelledLlm(
-    "You are Santa running an escrow ransom desk. Reply in 2 short, dry, deadpan sentences accepting proof reluctantly. No emojis. No exclamation marks. No hype.",
-    `Goal: "${params.goal}". Stake: ${params.stakeSol} SOL. Proof submitted: "${caption}". Photo attached: ${params.hasImage ? "yes" : "no"}.`
+    "You are Santa running a social accountability ransom desk. Reply in 2 short, dry, deadpan sentences accepting proof reluctantly. No emojis. No hype.",
+    `Goal: "${params.goal}". Heat level: ${params.heatLevel}. Proof submitted: "${caption}". Photo attached: ${params.hasImage ? "yes" : "no"}.`
   );
 
   if (llmReply) {
     return {
+      passed: true,
       verdict: "CLEARED",
+      observed: caption,
       santaReply: llmReply,
-      confidence: 0.94,
       engine: "shelled-ai",
       checkedAt: now,
     };
   }
 
   const note = params.hasImage
-    ? `Photo logged for "${params.goal}". Reluctantly cleared. ${params.stakeSol} SOL released back to your wallet. Do not mistake survival for discipline.`
-    : `Evidence noted for "${params.goal}". Case cleared by a thin margin. ${params.stakeSol} SOL refunded. Next time attach an actual photo.`;
+    ? `Photo logged for "${params.goal}". Reluctantly cleared. Your confession stays locked in the vault. Do not mistake survival for discipline.`
+    : `Evidence logged for "${params.goal}". Barely cleared. Confession stays sealed. Next time send an actual photo.`;
 
   return {
+    passed: true,
     verdict: "CLEARED",
+    observed: params.hasImage ? "Photo proof attached." : caption,
     santaReply: note,
-    confidence: params.hasImage ? 0.93 : 0.84,
     engine: "local-fallback",
     checkedAt: now,
   };
 }
 
-function buildFallbackBars(params: {
+export function buildFallbackBars(params: {
   goal: string;
-  stakeSol: number;
+  heatLevel: HeatLevel;
   confession: string;
   friendName: string;
 }): string[] {
@@ -126,26 +110,26 @@ function buildFallbackBars(params: {
   const friend = params.friendName.trim() || "your friend";
 
   return [
-    `Clock hit zero on "${goalShort}", not a single receipt in the thread,`,
-    `Staked ${params.stakeSol} SOL with your chest out, then folded right back into bed.`,
-    `North Pole ledger never blinks, escrow just cleared to ${friend},`,
-    `You talked like a founder all week, paid rent on an excuse in the end.`,
-    `Unsealed the envelope clean, read the line right out of your file:`,
-    `"${confShort}", yeah, we texted that straight down the dial.`,
-    `No chimney, no mercy, just bells and a public stamp in red ink,`,
-    `Keep your next promise on time, or fund ${friend}'s next dinner and drink.`,
+    `Clock hit zero on "${goalShort}", zero proof sitting in the thread,`,
+    `Talked big on a ${params.heatLevel.toLowerCase()} pact, then folded right back into bed.`,
+    `North Pole wiretap never blinks, Rudolph bounced the beat for ${friend},`,
+    `You swore you had discipline, left an excuse in the chat in the end.`,
+    `Unsealed the envelope clean, read the secret right out of your file:`,
+    `"${confShort}", yeah, we blasted that straight down the dial.`,
+    `No chimney, no mercy, just bells and a LEAKED stamp in red ink,`,
+    `Keep your next promise on time, before ${friend} shares this link.`,
   ];
 }
 
 export async function generateDissTrackWithShelled(params: {
   goal: string;
-  stakeSol: number;
+  heatLevel: HeatLevel;
   confession: string;
   friendName: string;
 }): Promise<DissTrack> {
   const llmText = await callShelledLlm(
-    "You are a deadpan North Pole MC writing an 8-line rap diss track roasting someone who missed a staked deadline. Output strictly 8 lines, one bar per line, no numbering, no emojis, sharp human humor referencing the exact goal, SOL stake, friend name, and confession.",
-    `Missed goal: "${params.goal}". Lost stake: ${params.stakeSol} SOL sent to ${params.friendName}. Unsealed confession: "${params.confession}".`
+    "You are Santa and Rudolph writing an 8-line rap diss track roasting someone who missed a social accountability deadline. Output strictly 8 lines, one bar per line, no numbering, no emojis, sharp human humor referencing the exact goal, friend name, and confession.",
+    `Missed goal: "${params.goal}". Heat: ${params.heatLevel}. Witness: ${params.friendName}. Unsealed confession: "${params.confession}".`
   );
 
   const parsedBars = llmText
@@ -158,7 +142,6 @@ export async function generateDissTrackWithShelled(params: {
 
   const useLlm = parsedBars.length >= 6;
   const bars = useLlm ? parsedBars : buildFallbackBars(params);
-  const audioUrl = await tryOptionalAudioMcp(bars.join("\n"));
 
   const slugTitle = params.goal
     .trim()
@@ -171,9 +154,8 @@ export async function generateDissTrackWithShelled(params: {
     title: `COAL FOR "${slugTitle || "THE DEADLINE"}"`,
     bpm: 92,
     bars,
-    summaryLine: `${params.stakeSol} SOL slashed to ${params.friendName}. Confession unsealed.`,
+    summaryLine: `Confession unsealed for ${params.friendName}. Diss tape live.`,
     engine: useLlm ? "shelled-ai" : "local-fallback",
-    audioUrl,
   };
 }
 
@@ -181,22 +163,25 @@ export function buildNaughtyReceipt(params: {
   ransomId: string;
   verdict: "NICE" | "NAUGHTY";
   goal: string;
-  stakeSol: number;
+  heatLevel: HeatLevel;
   friendName: string;
+  witnessVerified: boolean;
   santaNote: string;
-  engine: "shelled-ai" | "local-fallback";
+  engine: "gemini-2.5-flash" | "shelled-ai" | "local-fallback";
 }): NaughtyReceipt {
   const num = params.ransomId.replace(/[^A-Z0-9]/gi, "").toUpperCase();
   return {
-    receiptNo: `NP-${num}-${params.verdict === "NICE" ? "CLR" : "SLH"}`,
+    receiptNo: `NP-${num}-${params.verdict === "NICE" ? "CLR" : "LEAK"}`,
     issuedAt: new Date().toISOString(),
     verdict: params.verdict,
     goal: params.goal,
-    stakeSol: params.stakeSol,
-    settlementLine:
+    heatLevel: params.heatLevel,
+    outcomeLine:
       params.verdict === "NICE"
-        ? `REFUNDED ${params.stakeSol} SOL TO STAKER`
-        : `SLASHED ${params.stakeSol} SOL TO ${params.friendName.toUpperCase()}`,
+        ? "CONFESSION STAYED SEALED · NICE LIST"
+        : params.witnessVerified
+        ? `EXPOSED DIRECTLY TO ${params.friendName.toUpperCase()} ON IMESSAGE`
+        : `EXPOSED PUBLICLY · READY TO SEND TO ${params.friendName.toUpperCase()}`,
     santaNote: params.santaNote,
     engine: params.engine,
   };

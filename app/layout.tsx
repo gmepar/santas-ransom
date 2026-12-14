@@ -18,7 +18,7 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: "Santa's Ransom",
   description:
-    "Bet SOL and a secret on a deadline. Text photo proof before zero, or Santa and Rudolph leak both with a diss track.",
+    "Risk a promise and a sealed confession on a deadline. Text real photo proof before zero, or Santa and Rudolph leak your secret with an AI diss track.",
 };
 
 export default function RootLayout({

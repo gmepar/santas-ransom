@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { maskPhone } from "./redact";
-import type { ThreadMessage } from "./types";
+import { hashSenderId } from "./redact";
+import type { HeatLevel, ThreadMessage } from "./types";
 
 const PLACEHOLDER_LINQ_NUMBER = "+15550100000";
 
@@ -26,17 +26,20 @@ function makeMsgId(prefix: string): string {
 
 export function sendCheckIn(params: {
   ransomId: string;
-  toPhone: string;
   goal: string;
-  stakeSol: number;
+  heatLevel: HeatLevel;
   deadlineMinutes: number;
   friendName: string;
+  witnessCode: string;
 }): ThreadMessage {
-  const unit = params.deadlineMinutes === 1 ? "1 minute" : `${params.deadlineMinutes} minutes`;
+  const unit =
+    params.deadlineMinutes === 1
+      ? "1 minute"
+      : `${params.deadlineMinutes} minutes`;
   return {
     id: makeMsgId("santa"),
     sender: "santa",
-    text: `Case ${params.ransomId} logged. ${params.stakeSol} SOL locked on "${params.goal}". Clock: ${unit}. Reply with photo proof before zero, or ${params.friendName} gets the SOL, the confession, and the track.`,
+    text: `Case ${params.ransomId} sealed (${params.heatLevel}). Goal: "${params.goal}". Clock: ${unit}. Send photo proof before zero, or ${params.friendName} gets your unsealed confession and Rudolph's diss track. Optional witness code: ${params.witnessCode}.`,
     timestamp: new Date().toISOString(),
   };
 }
@@ -49,8 +52,8 @@ export function receivePhotoProof(params: {
   return {
     id: makeMsgId("user"),
     sender: "user",
-    text: cleanCaption || "Sent photo proof before the clock hit zero.",
-    imageLabel: params.hasImage ? "PROOF_ATTACHMENT.JPG" : undefined,
+    text: cleanCaption || "Sent photo proof before zero.",
+    imageLabel: params.hasImage ? "PHOTO_PROOF.JPG" : undefined,
     timestamp: new Date().toISOString(),
   };
 }
@@ -58,18 +61,20 @@ export function receivePhotoProof(params: {
 export function sendFriendBetrayalAlert(params: {
   ransomId: string;
   friendName: string;
-  friendPhone: string;
+  witnessVerified: boolean;
   goal: string;
-  stakeSol: number;
+  heatLevel: HeatLevel;
   confession: string;
-  claimCode: string;
 }): { alertText: string; threadMessage: ThreadMessage } {
+  const header = params.witnessVerified
+    ? `[Live iMessage Dispatch -> Witness ${params.friendName} · Case ${params.ransomId}]`
+    : `[Shareable Roast Slip for ${params.friendName} · Case ${params.ransomId}]`;
+
   const alertText = [
-    `[iMessage to ${params.friendName} · ${maskPhone(params.friendPhone)}]`,
-    `Your friend failed "${params.goal}" on Case ${params.ransomId}.`,
-    `Payout: ${params.stakeSol} SOL ready under claim code ${params.claimCode}.`,
+    header,
+    `Your friend flaked on "${params.goal}" (${params.heatLevel} pact).`,
     `Unsealed confession: "${params.confession}"`,
-    `Attached: 1 custom diss track. Do not let them live this down.`,
+    `Attached: Rudolph's custom diss track. Do not let them live this down.`,
   ].join("\n");
 
   const threadMessage: ThreadMessage = {
@@ -83,8 +88,8 @@ export function sendFriendBetrayalAlert(params: {
 }
 
 /**
- * Standard Webhooks verification helper for v2 Linq webhook integration
- * Checks webhook-id, webhook-timestamp (300s replay window), and whsec_ HMAC-SHA256 signature.
+ * Standard Webhooks verification for Linq Partner API v3.
+ * Checks webhook-id, webhook-timestamp (300s replay guard), and whsec_ HMAC-SHA256 signature.
  */
 export function verifyLinqWebhookSignature(params: {
   webhookId: string | null;
@@ -120,29 +125,35 @@ export function verifyLinqWebhookSignature(params: {
     .map((part) => (part.startsWith("v1,") ? part.slice(3) : part))
     .filter(Boolean);
 
-  const expectedBuf = Buffer.from(expected, "utf8");
+  const expectedBuf = Buffer.from(expected, "base64");
   for (const sig of candidates) {
-    const sigBuf = Buffer.from(sig, "utf8");
-    if (
-      sigBuf.length === expectedBuf.length &&
-      timingSafeEqual(sigBuf, expectedBuf)
-    ) {
-      return { valid: true };
+    try {
+      const sigBuf = Buffer.from(sig, "base64");
+      if (
+        sigBuf.length === expectedBuf.length &&
+        timingSafeEqual(sigBuf, expectedBuf)
+      ) {
+        return { valid: true };
+      }
+    } catch {
+      // Ignore malformed base64 candidate
     }
   }
   return { valid: false, reason: "signature-mismatch" };
 }
 
 /**
- * Reports hashed Linq inbound senders to Merry Shipmas telemetry when MS_INGEST_KEY is set.
- * Never transmits raw phone numbers.
+ * Reports HMAC-SHA256 hashed Linq inbound senders to Merry Shipmas telemetry
+ * when MS_INGEST_KEY is configured. Skips cleanly if unset.
  */
 export async function reportLinqUserToMerryShipmas(
-  hashedPersonId: string
+  rawSenderHandle: string
 ): Promise<void> {
-  const ingestKey = process.env.MS_INGEST_KEY;
-  const projectId = process.env.MS_PROJECT_ID || "santa-s-ransom";
+  const ingestKey = process.env.MS_INGEST_KEY?.trim();
   if (!ingestKey) return;
+
+  const projectId = process.env.MS_PROJECT_ID || "santa-s-ransom";
+  const hashedPersonId = hashSenderId(rawSenderHandle, ingestKey);
 
   try {
     await fetch("https://app.merryshipmas.com/api/v1/public/users", {

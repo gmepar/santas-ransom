@@ -1,5 +1,6 @@
 import { DossierClient } from "@/components/DossierClient";
 import { MissingDossierFallback } from "@/components/MissingDossierFallback";
+import { getPublicLinqNumber } from "@/lib/linq";
 import {
   getCounts,
   getPublicRansomById,
@@ -16,6 +17,7 @@ export default async function RansomDossierPage({
   const { id } = await params;
   const ransom = getPublicRansomById(id);
   const counts = getCounts();
+  const linqNumber = getPublicLinqNumber();
 
   if (!ransom) {
     return (
@@ -23,9 +25,16 @@ export default async function RansomDossierPage({
         id={id}
         seededRansoms={listPublicRansoms().slice(0, 3)}
         initialCounts={counts}
+        linqNumber={linqNumber}
       />
     );
   }
 
-  return <DossierClient initialRansom={ransom} initialCounts={counts} />;
+  return (
+    <DossierClient
+      initialRansom={ransom}
+      initialCounts={counts}
+      linqNumber={linqNumber}
+    />
+  );
 }

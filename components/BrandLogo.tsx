@@ -47,7 +47,7 @@ export function BrandLogo({ compact = false }: BrandLogoProps) {
         </span>
         {!compact && (
           <span className="mt-0.5 block font-mono text-[10px] tracking-wider text-[#B8A38C]">
-            NORTH POLE ESCROW HQ
+            NORTH POLE RANSOM HQ
           </span>
         )}
       </span>

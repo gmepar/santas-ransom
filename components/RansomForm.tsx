@@ -6,19 +6,17 @@ import { saveClientRansom } from "@/lib/clientCache";
 import { playClick, playLockSol } from "@/lib/sfx";
 import type {
   DeadlineMinutes,
+  HeatLevel,
   PublicRansomCase,
-  SolanaStakeIntent,
 } from "@/lib/types";
-import { LockEscrowModal } from "./LockEscrowModal";
+import { SealPactModal } from "./SealPactModal";
 
 const DEMO_FORM = {
   goal: "20 push-ups before midnight",
   deadlineMinutes: 15 as DeadlineMinutes,
-  stakeSol: "0.1",
+  heatLevel: "SPICY" as HeatLevel,
   confession: "I still debug with console.log and tell everyone I'm senior",
-  ownerPhone: "+1 555-0188",
   friendName: "Alex",
-  friendPhone: "+1 555-0199",
 };
 
 const DEADLINES: Array<{ value: DeadlineMinutes; label: string }> = [
@@ -27,17 +25,22 @@ const DEADLINES: Array<{ value: DeadlineMinutes; label: string }> = [
   { value: 60, label: "1h" },
 ];
 
-const STAKE_PRESETS = ["0.05", "0.1", "0.25", "0.5"];
+const HEAT_LEVELS: Array<{ value: HeatLevel; label: string }> = [
+  { value: "MILD", label: "MILD" },
+  { value: "SPICY", label: "SPICY" },
+  { value: "NUCLEAR", label: "NUCLEAR" },
+];
 
 interface RansomFormProps {
-  onStakeRise?: () => void;
+  linqNumber: string;
+  onSeverityRise?: (level: HeatLevel) => void;
+  onCaseCreated?: () => void;
 }
 
-function computeDamageTier(stakeNum: number, confessionLen: number) {
-  let score = 1;
-  if (stakeNum >= 0.1 || confessionLen >= 25) score = 2;
-  if (stakeNum >= 0.25 || confessionLen >= 65) score = 3;
-  if (stakeNum >= 0.5 || (stakeNum >= 0.25 && confessionLen >= 90)) score = 4;
+function computeDamageTier(heat: HeatLevel, confessionLen: number) {
+  let score = heat === "NUCLEAR" ? 3 : heat === "SPICY" ? 2 : 1;
+  if (confessionLen >= 35) score = Math.min(4, score + 1);
+  if (heat === "NUCLEAR" && confessionLen >= 20) score = 4;
 
   switch (score) {
     case 4:
@@ -75,44 +78,44 @@ function computeDamageTier(stakeNum: number, confessionLen: number) {
   }
 }
 
-export function RansomForm({ onStakeRise }: RansomFormProps) {
+export function RansomForm({
+  linqNumber,
+  onSeverityRise,
+  onCaseCreated,
+}: RansomFormProps) {
   const router = useRouter();
   const [goal, setGoal] = useState("");
   const [deadlineMinutes, setDeadlineMinutes] = useState<DeadlineMinutes>(15);
-  const [stakeSol, setStakeSol] = useState("0.1");
+  const [heatLevel, setHeatLevel] = useState<HeatLevel>("SPICY");
   const [confession, setConfession] = useState("");
   const [confessionImageDataUrl, setConfessionImageDataUrl] = useState<
     string | undefined
   >(undefined);
   const [confessionImageName, setConfessionImageName] = useState<string>("");
-  const [ownerPhone, setOwnerPhone] = useState("");
   const [friendName, setFriendName] = useState("");
-  const [friendPhone, setFriendPhone] = useState("");
 
-  const [intent, setIntent] = useState<SolanaStakeIntent | null>(null);
-  const [loadingIntent, setLoadingIntent] = useState(false);
-  const [locking, setLocking] = useState(false);
+  const [sealedCase, setSealedCase] = useState<PublicRansomCase | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleStakeChange = (nextStr: string) => {
-    const prevNum = Number(stakeSol) || 0;
-    const nextNum = Number(nextStr) || 0;
-    setStakeSol(nextStr);
-    if (nextNum > prevNum) {
-      onStakeRise?.();
+  const handleHeatSelect = (next: HeatLevel) => {
+    playClick();
+    const rank: Record<HeatLevel, number> = { MILD: 1, SPICY: 2, NUCLEAR: 3 };
+    if (rank[next] > rank[heatLevel] || next === "NUCLEAR") {
+      onSeverityRise?.(next);
     }
+    setHeatLevel(next);
   };
 
   const handleFillDemo = () => {
     playClick();
     setGoal(DEMO_FORM.goal);
     setDeadlineMinutes(DEMO_FORM.deadlineMinutes);
-    handleStakeChange(DEMO_FORM.stakeSol);
+    setHeatLevel(DEMO_FORM.heatLevel);
     setConfession(DEMO_FORM.confession);
-    setOwnerPhone(DEMO_FORM.ownerPhone);
     setFriendName(DEMO_FORM.friendName);
-    setFriendPhone(DEMO_FORM.friendPhone);
     setError(null);
+    onSeverityRise?.("SPICY");
   };
 
   const handleImagePick = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -133,12 +136,12 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
     reader.readAsDataURL(file);
   };
 
-  const handleOpenLockSheet = async (e: React.FormEvent) => {
+  const handleSealPact = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
     if (!goal.trim()) {
-      setError("Name the task you claim you'll finish.");
+      setError("Name the promise you claim you'll finish.");
       return;
     }
     if (!confession.trim()) {
@@ -146,54 +149,18 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
       return;
     }
 
-    setLoadingIntent(true);
+    setSubmitting(true);
     try {
       const res = await fetch("/api/ransoms", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          mode: "intent",
-          goal: goal.trim(),
-          stakeSol: Number(stakeSol) || 0.1,
-        }),
-      });
-      const data = (await res.json()) as {
-        ok: boolean;
-        intent?: SolanaStakeIntent;
-        error?: string;
-      };
-      if (!res.ok || !data.ok || !data.intent) {
-        setError(data.error || "Could not prepare escrow slip.");
-        return;
-      }
-      playClick();
-      setIntent(data.intent);
-    } catch {
-      setError("Network error while preparing escrow.");
-    } finally {
-      setLoadingIntent(false);
-    }
-  };
-
-  const handleConfirmDemoLock = async () => {
-    if (!intent) return;
-    setLocking(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/ransoms", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: "lock",
-          intentId: intent.intentId,
           goal: goal.trim(),
           deadlineMinutes,
-          stakeSol: Number(stakeSol) || 0.1,
+          heatLevel,
           confession: confession.trim(),
           confessionImageDataUrl,
-          ownerPhone: ownerPhone.trim() || "+1 555-0188",
           friendName: friendName.trim() || "Alex",
-          friendPhone: friendPhone.trim() || "+1 555-0199",
         }),
       });
       const data = (await res.json()) as {
@@ -202,31 +169,31 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
         error?: string;
       };
       if (!res.ok || !data.ok || !data.ransom) {
-        setError(data.error || "Failed to lock ransom.");
-        setLocking(false);
+        setError(data.error || "Could not seal your ransom pact.");
         return;
       }
       playLockSol();
       saveClientRansom(data.ransom, confession.trim());
-      router.push(`/ransom/${data.ransom.id}`);
+      setSealedCase(data.ransom);
+      onCaseCreated?.();
     } catch {
-      setError("Network error while locking ransom.");
-      setLocking(false);
+      setError("Network error while sealing pact.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const stakeNum = Number(stakeSol) || 0.1;
-  const damage = computeDamageTier(stakeNum, confession.trim().length);
+  const damage = computeDamageTier(heatLevel, confession.trim().length);
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-pixel text-base font-bold uppercase text-[#F7EAD7]">
-            Sign the Escrow Pact
+            Seal a Social Ransom
           </h2>
           <p className="mt-0.5 text-xs text-[#B8A38C]">
-            Fake Devnet SOL, real social stakes. No wallet required.
+            Risk a real secret + an AI Diss Track. Zero wallet or sign-in.
           </p>
         </div>
 
@@ -239,13 +206,13 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
         </button>
       </div>
 
-      <form onSubmit={handleOpenLockSheet} className="mt-3.5 space-y-3.5">
+      <form onSubmit={handleSealPact} className="mt-3.5 space-y-3.5">
         <div>
           <label
             htmlFor="ransom-goal"
             className="block font-pixel text-[10px] font-bold uppercase text-[#D9A05B]"
           >
-            Your Goal
+            Your Promise
           </label>
           <input
             id="ransom-goal"
@@ -284,42 +251,28 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
           </div>
 
           <div>
-            <label
-              htmlFor="ransom-stake"
-              className="block font-pixel text-[10px] font-bold uppercase text-[#D9A05B]"
-            >
-              Stake (SOL)
-            </label>
-            <div className="mt-1 flex gap-1.5">
-              <input
-                id="ransom-stake"
-                type="number"
-                step="0.01"
-                min="0.01"
-                max="10"
-                value={stakeSol}
-                onChange={(e) => handleStakeChange(e.target.value)}
-                className="tabular-mono w-20 border-2 border-[#8C6239] bg-[#100906] px-2 py-1.5 text-xs font-bold text-[#F5B841] outline-none focus:border-[#F5B841]"
-              />
-              <div className="grid flex-1 grid-cols-4 gap-1">
-                {STAKE_PRESETS.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => {
-                      playClick();
-                      handleStakeChange(preset);
-                    }}
-                    className={`border-2 border-[#070402] py-1.5 font-mono text-[11px] font-bold ${
-                      stakeSol === preset
+            <span className="block font-pixel text-[10px] font-bold uppercase text-[#D9A05B]">
+              Confession Heat
+            </span>
+            <div className="mt-1 grid grid-cols-3 gap-1.5">
+              {HEAT_LEVELS.map((h) => (
+                <button
+                  key={h.value}
+                  type="button"
+                  onClick={() => handleHeatSelect(h.value)}
+                  className={`pixel-btn py-1.5 font-pixel text-[10px] font-bold uppercase ${
+                    heatLevel === h.value
+                      ? h.value === "NUCLEAR"
                         ? "bg-[#D9383A] text-[#F7EAD7]"
-                        : "bg-[#261912] text-[#F7EAD7] hover:bg-[#38251B]"
-                    }`}
-                  >
-                    {preset}
-                  </button>
-                ))}
-              </div>
+                        : h.value === "SPICY"
+                        ? "bg-[#F2A93B] text-[#130C08]"
+                        : "bg-[#4CD4A9] text-[#130C08]"
+                      : "bg-[#261912] text-[#F7EAD7]"
+                  }`}
+                >
+                  {h.label}
+                </button>
+              ))}
             </div>
           </div>
         </div>
@@ -330,7 +283,7 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
               htmlFor="ransom-confession"
               className="font-pixel text-[10px] font-bold uppercase text-[#D9A05B]"
             >
-              Secret Confession (Leaked on Fail)
+              Sealed Confession (Exposed on Fail)
             </label>
             <label className="cursor-pointer font-pixel text-[9px] uppercase text-[#F5B841] underline underline-offset-2 hover:text-[#F7EAD7]">
               {confessionImageName ? "Swap Photo" : "+ Silly Photo"}
@@ -367,58 +320,24 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 border-t border-dashed border-[#8C6239]/50 pt-3 sm:grid-cols-3">
-          <div>
-            <label
-              htmlFor="owner-phone"
-              className="block font-pixel text-[9px] font-bold uppercase text-[#B8A38C]"
-            >
-              Your Phone
-            </label>
-            <input
-              id="owner-phone"
-              type="tel"
-              value={ownerPhone}
-              onChange={(e) => setOwnerPhone(e.target.value)}
-              placeholder="+1 555-0188"
-              className="mt-1 w-full border-2 border-[#8C6239] bg-[#100906] px-2.5 py-1.5 text-xs text-[#F7EAD7] placeholder-[#8A7561] outline-none focus:border-[#F5B841]"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="friend-name"
-              className="block font-pixel text-[9px] font-bold uppercase text-[#B8A38C]"
-            >
-              Friend Name
-            </label>
-            <input
-              id="friend-name"
-              type="text"
-              value={friendName}
-              onChange={(e) => setFriendName(e.target.value)}
-              placeholder="Alex"
-              className="mt-1 w-full border-2 border-[#8C6239] bg-[#100906] px-2.5 py-1.5 text-xs text-[#F7EAD7] placeholder-[#8A7561] outline-none focus:border-[#F5B841]"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="friend-phone"
-              className="block font-pixel text-[9px] font-bold uppercase text-[#B8A38C]"
-            >
-              Friend Phone
-            </label>
-            <input
-              id="friend-phone"
-              type="tel"
-              value={friendPhone}
-              onChange={(e) => setFriendPhone(e.target.value)}
-              placeholder="+1 555-0199"
-              className="mt-1 w-full border-2 border-[#8C6239] bg-[#100906] px-2.5 py-1.5 text-xs text-[#F7EAD7] placeholder-[#8A7561] outline-none focus:border-[#F5B841]"
-            />
-          </div>
+        <div>
+          <label
+            htmlFor="friend-name"
+            className="block font-pixel text-[10px] font-bold uppercase text-[#B8A38C]"
+          >
+            Witness Name (Optional Live Join Code Generated After Seal)
+          </label>
+          <input
+            id="friend-name"
+            type="text"
+            value={friendName}
+            onChange={(e) => setFriendName(e.target.value)}
+            placeholder="Alex"
+            className="mt-1 w-full border-2 border-[#8C6239] bg-[#100906] px-3 py-2 text-xs text-[#F7EAD7] placeholder-[#8A7561] outline-none focus:border-[#F5B841]"
+          />
         </div>
 
-        {/* Reactive Damage Meter */}
+        {/* Reactive Confession Damage Meter */}
         <div className="border-2 border-[#5A3C22] bg-[#100906] px-3 py-2">
           <div className="flex items-center justify-between gap-2">
             <span className="font-pixel text-[9px] font-bold uppercase text-[#B8A38C]">
@@ -445,7 +364,7 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
           </div>
         </div>
 
-        {error && !intent && (
+        {error && (
           <p className="border-2 border-[#D9383A] bg-[#D9383A]/15 px-3 py-1.5 text-xs font-bold text-[#F7EAD7]">
             {error}
           </p>
@@ -453,30 +372,23 @@ export function RansomForm({ onStakeRise }: RansomFormProps) {
 
         <button
           type="submit"
-          disabled={loadingIntent}
+          disabled={submitting}
           className={`pixel-btn w-full bg-[#D9383A] px-4 py-3 font-pixel text-xs font-bold uppercase tracking-wider text-[#F7EAD7] hover:bg-[#E8484A] ${
             damage.shake ? "animate-danger-shake" : ""
           }`}
         >
-          {loadingIntent
-            ? "Preparing Vault..."
-            : `LOCK ${stakeNum} SOL (NO BACKING OUT)`}
+          {submitting
+            ? "Sealing Secret..."
+            : `SEAL ${heatLevel} PACT (NO BACKING OUT)`}
         </button>
       </form>
 
-      {intent && (
-        <LockEscrowModal
-          intent={intent}
-          goal={goal}
-          deadlineMinutes={deadlineMinutes}
-          friendName={friendName || "Alex"}
-          submitting={locking}
-          error={error}
-          onConfirmDemo={handleConfirmDemoLock}
-          onClose={() => {
-            setIntent(null);
-            setError(null);
-          }}
+      {sealedCase && (
+        <SealPactModal
+          ransom={sealedCase}
+          linqNumber={linqNumber}
+          onOpenDossier={() => router.push(`/ransom/${sealedCase.id}`)}
+          onClose={() => setSealedCase(null)}
         />
       )}
     </div>
