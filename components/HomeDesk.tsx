@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { PublicRansomCase, RedactedTurn, StoreCounts } from "@/lib/types";
 import { BrowserTester } from "./BrowserTester";
 import { RansomForm } from "./RansomForm";
-import { StatusStamp } from "./StatusStamp";
+import { WallOfShame } from "./WallOfShame";
 
 interface HomeDeskProps {
   initialRansoms: PublicRansomCase[];
@@ -186,78 +186,7 @@ export function HomeDesk({
         </div>
       </div>
 
-      <section className="mt-8 border-t-2 border-[#141413] pt-6">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#57534E]">
-              PUBLIC CASE LEDGER · CLICK ANY FILE
-            </p>
-            <h2 className="mt-0.5 font-serif text-3xl font-semibold tracking-tight">
-              Wall of Shame
-            </h2>
-          </div>
-          <span className="font-mono text-xs text-[#57534E]">
-            {ransoms.length} CASES ON FILE
-          </span>
-        </div>
-
-        <div className="mt-4 divide-y divide-[#141413] border border-[#141413] bg-[#FAF8F3]">
-          {ransoms.map((item) => (
-            <Link
-              key={item.id}
-              href={`/ransom/${item.id}`}
-              className="group block p-4 transition-colors hover:bg-[#EFE9DC] sm:p-5"
-            >
-              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs text-[#57534E]">
-                    <span className="font-semibold text-[#141413]">
-                      {item.id}
-                    </span>
-                    <span>·</span>
-                    <span>{item.stakeSol} SOL</span>
-                    <span>·</span>
-                    <span>
-                      FRIEND: {item.friendName} ({item.friendPhoneMasked})
-                    </span>
-                  </div>
-                  <p className="mt-1 font-serif text-xl font-semibold tracking-tight group-hover:underline">
-                    {item.goal}
-                  </p>
-                  <p className="mt-1 text-sm text-[#57534E]">
-                    {item.status === "LEAKED" ? (
-                      <>
-                        <span className="font-mono text-[11px] uppercase text-[#B81D13]">
-                          UNSEALED:{" "}
-                        </span>
-                        &ldquo;{item.confession}&rdquo;
-                      </>
-                    ) : item.status === "CLEARED" ? (
-                      <>
-                        <span className="font-mono text-[11px] uppercase text-[#14532D]">
-                          REFUNDED:{" "}
-                        </span>
-                        {item.proofCaption || "Photo proof cleared before zero."}
-                      </>
-                    ) : (
-                      <span className="font-mono text-xs">
-                        CONFESSION SEALED · CLOCK RUNNING
-                      </span>
-                    )}
-                  </p>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-4">
-                  <StatusStamp status={item.status} size="md" />
-                  <span className="font-mono text-xs uppercase tracking-[0.1em] text-[#141413] group-hover:text-[#B81D13]">
-                    Open -&gt;
-                  </span>
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <WallOfShame ransoms={ransoms} />
     </main>
   );
 }
