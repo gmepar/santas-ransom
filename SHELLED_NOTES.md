@@ -10,7 +10,7 @@ Keep private product bugs inside the private Merry Shipmas submission feedback b
 Paste this prompt into `app.shelled.ai` to produce a verifiable Shelled preview link (`app.shelled.ai/share/...`), screenshot, or replacement commit for `components/DissReceipt.tsx`:
 
 ```text
-Build a single self-contained React/TypeScript component called DissReceipt for "Santa's Ransom" in a high-contrast print/thermal-receipt editorial style (warm off-white #FAF8F3 paper, #141413 ink, #B81D13 crimson stamp, #14532D cleared stamp, monospace tabular numerals, zero gradients, zero emojis).
+Build a single self-contained React/TypeScript component called DissReceipt for "Santa's Ransom" in a Retro 16-Bit Festive Arcade style (pine-night #162621 deck, warm cream #FAF5E8 receipt slip, bold 3px black borders with 4px 4px 0 #000 pixel shadows, crimson #D9383A, gold #F2B705, mint #2EC4B6, Silkscreen display headers, IBM Plex Mono tabular numerals, zero gradients, zero emojis).
 
 Props:
 - ransomId: string

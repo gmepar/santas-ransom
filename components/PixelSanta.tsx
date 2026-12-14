@@ -48,8 +48,6 @@ export function PixelSanta({
 }: PixelSantaProps) {
   const spriteRef = useRef<HTMLButtonElement | null>(null);
   const evilTimerRef = useRef<number | null>(null);
-  const cookieTimerRef = useRef<number | null>(null);
-  const shadesTimerRef = useRef<number | null>(null);
 
   const [pokeCount, setPokeCount] = useState(0);
   const [cookieCount, setCookieCount] = useState(0);
@@ -93,8 +91,6 @@ export function PixelSanta({
   useEffect(() => {
     return () => {
       if (evilTimerRef.current) window.clearTimeout(evilTimerRef.current);
-      if (cookieTimerRef.current) window.clearTimeout(cookieTimerRef.current);
-      if (shadesTimerRef.current) window.clearTimeout(shadesTimerRef.current);
     };
   }, []);
 
@@ -127,10 +123,6 @@ export function PixelSanta({
     playCookieChomp();
     setCookieAnimKey((k) => k + 1);
     setCustomLine(COOKIE_LINES[(next - 1) % COOKIE_LINES.length]);
-    if (cookieTimerRef.current) window.clearTimeout(cookieTimerRef.current);
-    cookieTimerRef.current = window.setTimeout(() => {
-      // Cookie animation completes naturally
-    }, 560);
   };
 
   const spriteSize = compact ? 84 : 112;
