@@ -134,7 +134,7 @@ export function BrowserTester({
           playStamp("CLEARED");
           setStage("resolved");
         } else {
-          // Real Vision check rejected the fake/unrelated photo — keep LOCKED!
+          // Real Vision check rejected the fake/unrelated photo - keep LOCKED!
           playStamp("LEAKED");
           setStage("locked");
         }

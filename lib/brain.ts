@@ -136,7 +136,7 @@ export async function runBrain(req: BrainRequest): Promise<BrainResponse> {
     return { ok: true, action: "START", reply, counts: getCounts(), turn };
   }
 
-  // 2. JOIN SR-XXXX (Real Friend Witness Mode — prevents Linq Error 2008!)
+  // 2. JOIN SR-XXXX (Real Friend Witness Mode - prevents Linq Error 2008!)
   const joinMatch = msg.match(/^JOIN\s+(SR-\d+)/i);
   if (joinMatch) {
     const targetId = joinMatch[1].toUpperCase();
