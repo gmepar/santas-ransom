@@ -1,6 +1,7 @@
 /**
- * Pure Web Audio API 8-bit Chiptune SFX & Holiday Trap Loop Engine.
- * Zero external files; remains silent until explicit user interaction.
+ * Pure Web Audio API 8-bit Chiptune SFX + Cozy Holiday Lo-Fi Music Loop Engine.
+ * Zero external files; silent until explicit user interaction.
+ * Cozy Background Music and Sound Effects have independent ON/OFF controls.
  */
 
 const SFX_STORAGE_KEY = "sr_sfx_enabled_v1";
@@ -11,11 +12,18 @@ const sfxListeners = new Set<() => void>();
 
 let sharedCtx: AudioContext | null = null;
 
-// Background 8-bit holiday trap beat state
+// Soundboard 8-bit trap beat loop state
 let beatPlaying = false;
 let beatIntervalId: number | null = null;
 let beatStep = 0;
 const beatListeners = new Set<() => void>();
+
+// Cozy holiday background music state (independent from SFX, defaults OFF)
+let musicPlaying = false;
+let musicIntervalId: number | null = null;
+let musicMasterGain: GainNode | null = null;
+let musicStep = 0;
+const musicListeners = new Set<() => void>();
 
 function ensureStorageRead(): void {
   if (initializedFromStorage || typeof window === "undefined") return;
@@ -61,9 +69,17 @@ export function subscribeBeat(cb: () => void): () => void {
   return () => beatListeners.delete(cb);
 }
 
-function getCtx(): AudioContext | null {
+export function isCozyMusicPlaying(): boolean {
+  return musicPlaying;
+}
+
+export function subscribeMusic(cb: () => void): () => void {
+  musicListeners.add(cb);
+  return () => musicListeners.delete(cb);
+}
+
+function getRawAudioCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
-  if (!isSfxEnabled()) return null;
   try {
     if (!sharedCtx || sharedCtx.state === "closed") {
       const Ctor =
@@ -81,6 +97,11 @@ function getCtx(): AudioContext | null {
   }
 }
 
+function getCtx(): AudioContext | null {
+  if (!isSfxEnabled()) return null;
+  return getRawAudioCtx();
+}
+
 function playTone(
   ctx: AudioContext,
   opts: {
@@ -90,6 +111,7 @@ function playTone(
     startOffset?: number;
     duration: number;
     volume?: number;
+    dest?: AudioNode;
   }
 ): void {
   const start = ctx.currentTime + (opts.startOffset ?? 0);
@@ -104,12 +126,13 @@ function playTone(
     );
   }
   const vol = opts.volume ?? 0.12;
-  gain.gain.setValueAtTime(vol, start);
-  gain.gain.exponentialRampToValueAtTime(0.001, start + opts.duration);
+  gain.gain.setValueAtTime(0.0008, start);
+  gain.gain.linearRampToValueAtTime(vol, start + Math.min(0.015, opts.duration * 0.25));
+  gain.gain.exponentialRampToValueAtTime(0.0008, start + opts.duration);
   osc.connect(gain);
-  gain.connect(ctx.destination);
+  gain.connect(opts.dest ?? ctx.destination);
   osc.start(start);
-  osc.stop(start + opts.duration + 0.01);
+  osc.stop(start + opts.duration + 0.02);
 }
 
 function playNoise(
@@ -119,6 +142,7 @@ function playNoise(
     duration: number;
     highpassHz?: number;
     volume?: number;
+    dest?: AudioNode;
   }
 ): void {
   const start = ctx.currentTime + (opts.startOffset ?? 0);
@@ -137,25 +161,24 @@ function playNoise(
 
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(opts.volume ?? 0.14, start);
-  gain.gain.exponentialRampToValueAtTime(0.001, start + opts.duration);
+  gain.gain.exponentialRampToValueAtTime(0.0008, start + opts.duration);
 
   src.connect(filter);
   filter.connect(gain);
-  gain.connect(ctx.destination);
+  gain.connect(opts.dest ?? ctx.destination);
   src.start(start);
 }
 
 export function playClick(): void {
   const ctx = getCtx();
   if (!ctx) return;
-  playTone(ctx, { type: "square", freq: 620, endFreq: 780, duration: 0.04, volume: 0.05 });
+  playTone(ctx, { type: "triangle", freq: 560, endFreq: 720, duration: 0.04, volume: 0.06 });
 }
 
 export function playPoke(pokeCount = 1): void {
   const ctx = getCtx();
   if (!ctx) return;
   if (pokeCount === 5) {
-    // 5-poke Deal With It Easter Egg fanfare
     const notes = [330, 392, 494, 659, 587, 659];
     notes.forEach((f, i) => {
       playTone(ctx, {
@@ -163,7 +186,7 @@ export function playPoke(pokeCount = 1): void {
         freq: f,
         startOffset: i * 0.06,
         duration: 0.09,
-        volume: 0.12,
+        volume: 0.11,
       });
     });
     playTone(ctx, {
@@ -172,7 +195,7 @@ export function playPoke(pokeCount = 1): void {
       endFreq: 48,
       startOffset: 0.34,
       duration: 0.24,
-      volume: 0.18,
+      volume: 0.16,
     });
     return;
   }
@@ -182,7 +205,36 @@ export function playPoke(pokeCount = 1): void {
     freq: base,
     endFreq: base * 1.45,
     duration: 0.08,
+    volume: 0.1,
+  });
+}
+
+export function playRudolphHonk(boopCount = 1): void {
+  const ctx = getCtx();
+  if (!ctx) return;
+  // Playful 8-bit reindeer nose honk + brief snitch beacon chirp
+  const root = 240 + (boopCount % 3) * 28;
+  playTone(ctx, {
+    type: "sawtooth",
+    freq: root,
+    endFreq: root * 1.18,
+    duration: 0.11,
+    volume: 0.09,
+  });
+  playTone(ctx, {
+    type: "triangle",
+    freq: root * 2,
+    endFreq: root * 1.7,
+    startOffset: 0.09,
+    duration: 0.12,
     volume: 0.11,
+  });
+  playTone(ctx, {
+    type: "sine",
+    freq: 1046.5,
+    startOffset: 0.18,
+    duration: 0.07,
+    volume: 0.08,
   });
 }
 
@@ -211,9 +263,8 @@ export function playCookieChomp(): void {
 export function playLockSol(): void {
   const ctx = getCtx();
   if (!ctx) return;
-  // Arcade coin insert + vault lock clank
-  playTone(ctx, { type: "square", freq: 988, startOffset: 0, duration: 0.07, volume: 0.11 });
-  playTone(ctx, { type: "square", freq: 1318, startOffset: 0.07, duration: 0.16, volume: 0.11 });
+  playTone(ctx, { type: "square", freq: 988, startOffset: 0, duration: 0.07, volume: 0.1 });
+  playTone(ctx, { type: "square", freq: 1318, startOffset: 0.07, duration: 0.16, volume: 0.1 });
   playTone(ctx, { type: "triangle", freq: 160, endFreq: 55, startOffset: 0.18, duration: 0.14, volume: 0.18 });
 }
 
@@ -221,27 +272,26 @@ export function playStamp(verdict: "CLEARED" | "LEAKED"): void {
   const ctx = getCtx();
   if (!ctx) return;
   if (verdict === "CLEARED") {
-    playTone(ctx, { type: "triangle", freq: 110, endFreq: 45, duration: 0.12, volume: 0.2 });
+    playTone(ctx, { type: "triangle", freq: 110, endFreq: 45, duration: 0.12, volume: 0.18 });
     [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
       playTone(ctx, {
-        type: "square",
+        type: "triangle",
         freq,
         startOffset: 0.05 + i * 0.065,
-        duration: 0.11,
-        volume: 0.1,
+        duration: 0.12,
+        volume: 0.12,
       });
     });
   } else {
-    // Heavy LEAKED stamp slam + descending fail alarm
-    playNoise(ctx, { duration: 0.09, highpassHz: 300, volume: 0.2 });
-    playTone(ctx, { type: "sawtooth", freq: 135, endFreq: 42, duration: 0.22, volume: 0.22 });
+    playNoise(ctx, { duration: 0.09, highpassHz: 300, volume: 0.18 });
+    playTone(ctx, { type: "sawtooth", freq: 135, endFreq: 42, duration: 0.22, volume: 0.2 });
     [349.23, 311.13, 277.18, 220].forEach((freq, i) => {
       playTone(ctx, {
         type: "sawtooth",
         freq,
         startOffset: 0.08 + i * 0.08,
         duration: 0.13,
-        volume: 0.11,
+        volume: 0.1,
       });
     });
   }
@@ -250,16 +300,15 @@ export function playStamp(verdict: "CLEARED" | "LEAKED"): void {
 export function playHoHoNo(): void {
   const ctx = getCtx();
   if (!ctx) return;
-  // Ho - Ho - NOOOO
-  playTone(ctx, { type: "square", freq: 392, startOffset: 0, duration: 0.1, volume: 0.12 });
-  playTone(ctx, { type: "square", freq: 349, startOffset: 0.14, duration: 0.1, volume: 0.12 });
+  playTone(ctx, { type: "square", freq: 392, startOffset: 0, duration: 0.1, volume: 0.11 });
+  playTone(ctx, { type: "square", freq: 349, startOffset: 0.14, duration: 0.1, volume: 0.11 });
   playTone(ctx, {
     type: "sawtooth",
     freq: 293,
     endFreq: 146,
     startOffset: 0.28,
     duration: 0.34,
-    volume: 0.14,
+    volume: 0.13,
   });
 }
 
@@ -268,7 +317,7 @@ export function playShameBell(): void {
   if (!ctx) return;
   const hit = (offset: number) => {
     playTone(ctx, { type: "triangle", freq: 987.77, startOffset: offset, duration: 0.28, volume: 0.14 });
-    playTone(ctx, { type: "square", freq: 1480, startOffset: offset, duration: 0.2, volume: 0.06 });
+    playTone(ctx, { type: "sine", freq: 1480, startOffset: offset, duration: 0.2, volume: 0.07 });
     playTone(ctx, { type: "sine", freq: 2489, startOffset: offset, duration: 0.16, volume: 0.05 });
   };
   hit(0);
@@ -286,7 +335,7 @@ export function playAirhorn(): void {
         endFreq: f,
         startOffset: offset,
         duration: dur,
-        volume: 0.065,
+        volume: 0.06,
       });
     });
   };
@@ -296,15 +345,13 @@ export function playAirhorn(): void {
 }
 
 function triggerTrapBeatStep(ctx: AudioContext, step: number): void {
-  // 16-step 8-bit festive trap groove (minor jingle bells lead)
   if (step === 0 || step === 6 || step === 10) {
-    playTone(ctx, { type: "sine", freq: 122, endFreq: 38, duration: 0.19, volume: 0.28 });
+    playTone(ctx, { type: "sine", freq: 122, endFreq: 38, duration: 0.19, volume: 0.26 });
   }
   if (step === 4 || step === 12) {
-    playNoise(ctx, { duration: 0.095, highpassHz: 1400, volume: 0.14 });
+    playNoise(ctx, { duration: 0.095, highpassHz: 1400, volume: 0.13 });
   }
   if (step % 2 === 0 || step === 15) {
-    // Sleigh-bell ticks
     playTone(ctx, {
       type: "triangle",
       freq: step % 4 === 2 ? 3520 : 2637,
@@ -312,7 +359,6 @@ function triggerTrapBeatStep(ctx: AudioContext, step: number): void {
       volume: 0.035,
     });
   }
-  // Minor festive melody (E minor / Phrygian jingle flip)
   const lead: Record<number, number> = {
     0: 659.25,
     2: 659.25,
@@ -325,10 +371,10 @@ function triggerTrapBeatStep(ctx: AudioContext, step: number): void {
   };
   if (lead[step]) {
     playTone(ctx, {
-      type: "square",
+      type: "triangle",
       freq: lead[step],
-      duration: 0.1,
-      volume: 0.055,
+      duration: 0.11,
+      volume: 0.07,
     });
   }
 }
@@ -357,7 +403,6 @@ export function toggleHolidayBeat(): boolean {
   beatPlaying = true;
   beatStep = 0;
   triggerTrapBeatStep(ctx, 0);
-  // 108 BPM sixteenth note (~139ms)
   beatIntervalId = window.setInterval(() => {
     const activeCtx = getCtx();
     if (!activeCtx) {
@@ -369,5 +414,151 @@ export function toggleHolidayBeat(): boolean {
   }, 139);
 
   beatListeners.forEach((cb) => cb());
+  return true;
+}
+
+// Cozy Holiday Lo-Fi / Music-Box Chiptune Loop (warm F major jazz progression)
+const COZY_CHORDS: Array<{ bass: number; pad: number[]; arp: number[] }> = [
+  // Fmaj7
+  { bass: 87.31, pad: [174.61, 220.0, 261.63, 329.63], arp: [523.25, 659.25, 587.33, 523.25] },
+  // Dm7
+  { bass: 73.42, pad: [146.83, 220.0, 261.63, 349.23], arp: [440.0, 523.25, 587.33, 440.0] },
+  // Gm7
+  { bass: 98.0, pad: [196.0, 233.08, 293.66, 349.23], arp: [466.16, 587.33, 523.25, 466.16] },
+  // C9
+  { bass: 65.41, pad: [196.0, 233.08, 293.66, 329.63], arp: [523.25, 587.33, 659.25, 523.25] },
+];
+
+function triggerCozyMusicStep(
+  ctx: AudioContext,
+  dest: AudioNode,
+  step: number
+): void {
+  const bar = Math.floor(step / 8) % COZY_CHORDS.length;
+  const sub = step % 8;
+  const chord = COZY_CHORDS[bar];
+
+  // Warm fireplace Rhodes-style chord on beat 1 of each bar
+  if (sub === 0) {
+    playTone(ctx, {
+      type: "sine",
+      freq: chord.bass,
+      duration: 1.85,
+      volume: 0.14,
+      dest,
+    });
+    chord.pad.forEach((freq, idx) => {
+      playTone(ctx, {
+        type: "triangle",
+        freq,
+        startOffset: idx * 0.025,
+        duration: 1.9,
+        volume: 0.045,
+        dest,
+      });
+    });
+  }
+
+  // Soft music-box holiday arpeggio on alternating eighth steps
+  if (sub === 0 || sub === 2 || sub === 4 || sub === 6) {
+    const arpNote = chord.arp[sub / 2];
+    if (arpNote) {
+      playTone(ctx, {
+        type: "sine",
+        freq: arpNote,
+        duration: 0.42,
+        volume: 0.055,
+        dest,
+      });
+    }
+  }
+
+  // Whisper-soft festive sleigh shimmer on off-beats
+  if (sub === 2 || sub === 6) {
+    playTone(ctx, {
+      type: "sine",
+      freq: sub === 2 ? 2637 : 2093,
+      duration: 0.07,
+      volume: 0.015,
+      dest,
+    });
+  }
+
+  // Subtle lo-fi brush tick on beat 3
+  if (sub === 4) {
+    playNoise(ctx, {
+      duration: 0.045,
+      highpassHz: 3200,
+      volume: 0.022,
+      dest,
+    });
+  }
+}
+
+export function stopCozyMusic(): void {
+  if (musicIntervalId !== null && typeof window !== "undefined") {
+    window.clearInterval(musicIntervalId);
+    musicIntervalId = null;
+  }
+  if (musicMasterGain && sharedCtx) {
+    try {
+      const now = sharedCtx.currentTime;
+      musicMasterGain.gain.cancelScheduledValues(now);
+      musicMasterGain.gain.setValueAtTime(musicMasterGain.gain.value, now);
+      musicMasterGain.gain.linearRampToValueAtTime(0.0001, now + 0.12);
+      const oldNode = musicMasterGain;
+      window.setTimeout(() => {
+        try {
+          oldNode.disconnect();
+        } catch {
+          // Already disconnected
+        }
+      }, 160);
+    } catch {
+      // Ignore cleanup errors
+    }
+    musicMasterGain = null;
+  }
+  musicPlaying = false;
+  musicStep = 0;
+  musicListeners.forEach((cb) => cb());
+}
+
+export function toggleCozyMusic(): boolean {
+  if (musicPlaying) {
+    stopCozyMusic();
+    return false;
+  }
+  const ctx = getRawAudioCtx();
+  if (!ctx || typeof window === "undefined") return false;
+
+  // Warm lowpass filter + gentle master gain for cozy tavern feel
+  const filter = ctx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(1450, ctx.currentTime);
+
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0.001, ctx.currentTime);
+  master.gain.linearRampToValueAtTime(0.65, ctx.currentTime + 0.35);
+
+  filter.connect(master);
+  master.connect(ctx.destination);
+  musicMasterGain = master;
+
+  musicPlaying = true;
+  musicStep = 0;
+  triggerCozyMusicStep(ctx, filter, 0);
+
+  // Cozy ~84 BPM eighth-note step (~355ms)
+  musicIntervalId = window.setInterval(() => {
+    if (!musicPlaying || !sharedCtx || sharedCtx.state === "closed") {
+      stopCozyMusic();
+      return;
+    }
+    musicStep = (musicStep + 1) % (COZY_CHORDS.length * 8);
+    triggerCozyMusicStep(sharedCtx, filter, musicStep);
+  }, 355);
+
+  musicListeners.forEach((cb) => cb());
   return true;
 }
