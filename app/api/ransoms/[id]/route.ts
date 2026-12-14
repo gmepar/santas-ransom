@@ -8,7 +8,10 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const ransom = getPublicRansomById(id);
+  const [ransom, counts] = await Promise.all([
+    getPublicRansomById(id),
+    getCounts(),
+  ]);
   if (!ransom) {
     return NextResponse.json(
       { ok: false, error: "Case not found." },
@@ -16,7 +19,7 @@ export async function GET(
     );
   }
   return NextResponse.json(
-    { ok: true, ransom, counts: getCounts() },
+    { ok: true, ransom, counts },
     { status: 200 }
   );
 }

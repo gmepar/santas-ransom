@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { hashSenderId } from "./redact";
+import { hashSenderId, isNamedFriend } from "./redact";
 import type { HeatLevel, ThreadMessage } from "./types";
 
 const PLACEHOLDER_LINQ_NUMBER = "+15550100000";
@@ -36,10 +36,13 @@ export function sendCheckIn(params: {
     params.deadlineMinutes === 1
       ? "1 minute"
       : `${params.deadlineMinutes} minutes`;
+  const targetWitness = isNamedFriend(params.friendName)
+    ? params.friendName
+    : "your friend";
   return {
     id: makeMsgId("santa"),
     sender: "santa",
-    text: `Case ${params.ransomId} sealed (${params.heatLevel}). Goal: "${params.goal}". Clock: ${unit}. Send photo proof before zero, or ${params.friendName} gets your unsealed confession and Rudolph's diss track. Optional witness code: ${params.witnessCode}.`,
+    text: `Case ${params.ransomId} sealed (${params.heatLevel}). Goal: "${params.goal}". Clock: ${unit}. Send photo proof before zero, or ${targetWitness} gets your unsealed confession and Rudolph's diss track. Optional witness code: ${params.witnessCode}.`,
     timestamp: new Date().toISOString(),
   };
 }
@@ -66,9 +69,14 @@ export function sendFriendBetrayalAlert(params: {
   heatLevel: HeatLevel;
   confession: string;
 }): { alertText: string; threadMessage: ThreadMessage } {
+  const named = isNamedFriend(params.friendName);
   const header = params.witnessVerified
-    ? `[Live iMessage Dispatch -> Witness ${params.friendName} · Case ${params.ransomId}]`
-    : `[Shareable Roast Slip for ${params.friendName} · Case ${params.ransomId}]`;
+    ? named
+      ? `[Live iMessage Dispatch -> Witness ${params.friendName} · Case ${params.ransomId}]`
+      : `[Live iMessage Dispatch -> Live Witness · Case ${params.ransomId}]`
+    : named
+    ? `[Shareable Roast Slip for ${params.friendName} · Case ${params.ransomId}]`
+    : `[Shareable Roast Slip · Case ${params.ransomId}]`;
 
   const alertText = [
     header,

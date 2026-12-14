@@ -228,6 +228,15 @@ export function DossierClient({
       ? "bored"
       : "snitch";
 
+  const hasNamedFriend =
+    ransom.friendName.trim().length > 0 &&
+    ransom.friendName.trim().toLowerCase() !== "a friend";
+  const witnessCardName = hasNamedFriend
+    ? ransom.friendName
+    : ransom.witnessVerified
+    ? "Live Witness"
+    : "A Friend";
+
   const santaLine =
     rejectionNotice ||
     (ransom.status === "CLEARED"
@@ -235,7 +244,7 @@ export function DossierClient({
         `Fine. Proof verified for "${ransom.goal}". Your confession stays sealed.`
       : ransom.status === "LEAKED"
       ? `Time ran out on "${ransom.goal}". Confession unsealed and Rudolph dropped the track.`
-      : `Clock is ticking on "${ransom.goal}". Send a real photo proving it, or ${ransom.friendName} gets your confession.`);
+      : `Clock is ticking on "${ransom.goal}". Send a real photo proving it, or ${hasNamedFriend ? ransom.friendName : "your friend"} gets your confession.`);
 
   const rudolphLine =
     rejectionNotice
@@ -245,8 +254,8 @@ export function DossierClient({
       : ransom.status === "CLEARED"
       ? "Ugh. You actually proved it. Shelving the diss track for next time."
       : ransom.witnessVerified
-      ? `${ransom.friendName} is live on the wiretap. One slip and I send the leak.`
-      : `Have ${ransom.friendName} text "${ransom.witnessCode}" to ${linqNumber} for live iMessage snitching.`;
+      ? `${hasNamedFriend ? ransom.friendName : "Your witness"} is live on the wiretap. One slip and I send the leak.`
+      : `Have ${hasNamedFriend ? ransom.friendName : "a friend"} text "${ransom.witnessCode}" to ${linqNumber} for live iMessage snitching.`;
 
   return (
     <main className="relative z-10 mx-auto max-w-[1280px] px-4 py-4">
@@ -339,7 +348,7 @@ export function DossierClient({
               </span>
             </div>
             <p className="mt-1 text-lg font-bold text-[#F7EAD7]">
-              {ransom.friendName}
+              {witnessCardName}
             </p>
             <button
               type="button"
@@ -541,8 +550,12 @@ export function DossierClient({
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#8C6239]/50 pb-2">
                 <p className="font-pixel text-xs font-bold uppercase text-[#D9383A]">
                   {ransom.witnessVerified
-                    ? `Dispatched to Witness ${ransom.friendName}`
-                    : `Shareable Exposure Slip for ${ransom.friendName}`}
+                    ? hasNamedFriend
+                      ? `Dispatched to Witness ${ransom.friendName}`
+                      : "Dispatched to Live Witness"
+                    : hasNamedFriend
+                    ? `Shareable Exposure Slip for ${ransom.friendName}`
+                    : "Shareable Exposure Slip"}
                 </p>
                 <button
                   type="button"
@@ -584,8 +597,8 @@ export function DossierClient({
             </div>
             <p className="mt-2.5 leading-relaxed text-[#B8A38C]">
               {ransom.witnessVerified
-                ? `${ransom.friendName} verified via iMessage. Real betrayal alerts deliver straight to their chat thread.`
-                : `Solo mode active. To enable live friend snitching, have ${ransom.friendName} text START then "${ransom.witnessCode}" to ${linqNumber}.`}
+                ? `${hasNamedFriend ? ransom.friendName : "Your witness"} verified via iMessage. Real betrayal alerts deliver straight to their chat thread.`
+                : `Solo mode active. To enable live friend snitching, have ${hasNamedFriend ? ransom.friendName : "a friend"} text START then "${ransom.witnessCode}" to ${linqNumber}.`}
             </p>
 
             <SoundboardStrip variant="inline" />

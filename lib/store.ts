@@ -6,7 +6,13 @@ import {
   sendCheckIn,
   sendFriendBetrayalAlert,
 } from "./linq";
-import { hashSenderId, toPublicRansom, toRedactedTurn } from "./redact";
+import {
+  hashSenderId,
+  isNamedFriend,
+  normalizeFriendName,
+  toPublicRansom,
+  toRedactedTurn,
+} from "./redact";
 import {
   buildNaughtyReceipt,
   evaluateProofWithShelled,
@@ -24,14 +30,38 @@ import type {
   TurnRecord,
 } from "./types";
 
+interface ActiveSenderMapping {
+  ransomId: string;
+  chatId?: string;
+  updatedAt: string;
+}
+
 interface PersistedState {
   ransoms: RansomCase[];
-  turns: TurnRecord[];
+  turns: RedactedTurn[];
   visits: number;
   uniqueSenders: string[];
-  seenEvents: string[];
+  activeBySender: Record<string, ActiveSenderMapping>;
+  seenEvents: Record<string, number>;
   counter: number;
 }
+
+const REDIS_KEYS = {
+  casePrefix: "sr:case:",
+  casesList: "sr:cases",
+  counter: "sr:counter",
+  activePrefix: "sr:active:",
+  turnsList: "sr:turns",
+  visits: "sr:visits",
+  sendersSet: "sr:senders",
+  webhookPrefix: "sr:webhook:",
+} as const;
+
+const MAX_REDIS_CASES = 100;
+const MAX_REDIS_TURNS = 20;
+const WEBHOOK_TTL_SECONDS = 3600;
+const ACTIVE_SENDER_TTL_SECONDS = 60 * 60 * 24 * 7;
+const MAX_REDIS_CASE_BYTES = 650_000;
 
 const DATA_DIR =
   process.platform === "win32"
@@ -40,7 +70,135 @@ const DATA_DIR =
 const DATA_FILE = join(DATA_DIR, "store.json");
 let diskWritable = true;
 
-function createSeededState(): PersistedState {
+interface RedisConfig {
+  url: string;
+  token: string;
+}
+
+function getRedisConfig(): RedisConfig | null {
+  const url = (
+    process.env.UPSTASH_REDIS_REST_URL ||
+    process.env.KV_REST_API_URL ||
+    ""
+  )
+    .trim()
+    .replace(/\/$/, "");
+  const token = (
+    process.env.UPSTASH_REDIS_REST_TOKEN ||
+    process.env.KV_REST_API_TOKEN ||
+    ""
+  ).trim();
+  if (!url || !token) return null;
+  return { url, token };
+}
+
+export function getStorageBackend(): "redis" | "tmp" {
+  return getRedisConfig() ? "redis" : "tmp";
+}
+
+async function redisCommand<T = unknown>(
+  command: Array<string | number>
+): Promise<{ ok: true; result: T } | { ok: false }> {
+  const cfg = getRedisConfig();
+  if (!cfg) return { ok: false };
+
+  try {
+    const res = await fetch(cfg.url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${cfg.token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(command.map((part) => String(part))),
+      cache: "no-store",
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return { ok: false };
+    const data = (await res.json()) as { result?: T; error?: string };
+    if (data.error) return { ok: false };
+    return { ok: true, result: data.result as T };
+  } catch {
+    return { ok: false };
+  }
+}
+
+async function redisPipeline(
+  commands: Array<Array<string | number>>
+): Promise<{ ok: true; results: unknown[] } | { ok: false }> {
+  const cfg = getRedisConfig();
+  if (!cfg) return { ok: false };
+
+  try {
+    const res = await fetch(`${cfg.url}/pipeline`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${cfg.token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(
+        commands.map((cmd) => cmd.map((part) => String(part)))
+      ),
+      cache: "no-store",
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return { ok: false };
+    const items = (await res.json()) as Array<{
+      result?: unknown;
+      error?: string;
+    }>;
+    if (!Array.isArray(items)) return { ok: false };
+    if (items.some((item) => Boolean(item?.error))) return { ok: false };
+    return { ok: true, results: items.map((item) => item?.result) };
+  } catch {
+    return { ok: false };
+  }
+}
+
+function serializeCaseForRedis(ransom: RansomCase): string {
+  const raw = JSON.stringify(ransom);
+  if (Buffer.byteLength(raw, "utf8") <= MAX_REDIS_CASE_BYTES) {
+    return raw;
+  }
+
+  // Keep Upstash REST writes well under the 1 MB free-tier request limit
+  // while preserving all metadata, AI Vision observations, and chat thread.
+  const trimmedProof: RansomCase = {
+    ...ransom,
+    proofImageDataUrl:
+      ransom.proofImageDataUrl &&
+      Buffer.byteLength(ransom.proofImageDataUrl, "utf8") > 350_000
+        ? undefined
+        : ransom.proofImageDataUrl,
+  };
+  const pass1 = JSON.stringify(trimmedProof);
+  if (Buffer.byteLength(pass1, "utf8") <= MAX_REDIS_CASE_BYTES) {
+    return pass1;
+  }
+
+  const trimmedBoth: RansomCase = {
+    ...trimmedProof,
+    confessionImageDataUrl:
+      trimmedProof.confessionImageDataUrl &&
+      Buffer.byteLength(trimmedProof.confessionImageDataUrl, "utf8") > 250_000
+        ? undefined
+        : trimmedProof.confessionImageDataUrl,
+  };
+  return JSON.stringify(trimmedBoth);
+}
+
+function parseJsonSafe<T>(raw: unknown): T | null {
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+function buildSeededData(): {
+  ransoms: RansomCase[];
+  turns: RedactedTurn[];
+} {
   const now = Date.now();
   const hour = 60 * 60 * 1000;
 
@@ -90,7 +248,8 @@ function createSeededState(): PersistedState {
       goal: "Ship v1 before 11 PM",
       heatLevel: "NUCLEAR",
       outcomeLine: "EXPOSED DIRECTLY TO MAYA ON IMESSAGE",
-      santaNote: "Zero photo proof received. Confession unsealed. Diss tape live.",
+      santaNote:
+        "Zero photo proof received. Confession unsealed. Diss tape live.",
       engine: "local-fallback",
     },
     thread: [
@@ -136,7 +295,7 @@ function createSeededState(): PersistedState {
       verdict: "CLEARED",
       observed: "Wet running shoes and a 5.04 km outdoor activity log.",
       santaReply:
-        'Verified 5.04 km in the rain. Reluctantly cleared. Your bumper sticker confession stays locked away. Dry your socks.',
+        "Verified 5.04 km in the rain. Reluctantly cleared. Your bumper sticker confession stays locked away. Dry your socks.",
       engine: "local-fallback",
       checkedAt: new Date(now - 4.3 * hour).toISOString(),
     },
@@ -247,16 +406,19 @@ function createSeededState(): PersistedState {
     seeded: true,
   };
 
-  const seededTurns: TurnRecord[] = [
+  const seededRawTurns: TurnRecord[] = [
     {
-      id: "turn-seed-1",
-      timestamp: new Date(now - 9 * hour).toISOString(),
+      id: "turn-seed-3",
+      timestamp: new Date(now - 2 * hour).toISOString(),
       channel: "linq",
-      senderHash: case1.ownerHash,
-      inboundRaw: "START",
+      senderHash: case3.ownerHash,
+      inboundRaw: "FAIL",
       outboundRaw:
-        "North Pole Ransom Desk. Tell me your goal, deadline, and the secret you are risking if you flake. Or reply DEMO.",
-      action: "START",
+        'Case SR-1103 LEAKED. Alerted witness Sam. Confession leaked: "I tipped $14 to get two gas station burritos delivered across the street." Dossier: /ransom/SR-1103',
+      ransomId: "SR-1103",
+      action: "FAIL",
+      sensitiveNames: ["Sam"],
+      sensitiveSnippets: [case3.confession],
     },
     {
       id: "turn-seed-2",
@@ -272,64 +434,98 @@ function createSeededState(): PersistedState {
       sensitiveSnippets: [case2.confession],
     },
     {
-      id: "turn-seed-3",
-      timestamp: new Date(now - 2 * hour).toISOString(),
+      id: "turn-seed-1",
+      timestamp: new Date(now - 9 * hour).toISOString(),
       channel: "linq",
-      senderHash: case3.ownerHash,
-      inboundRaw: "FAIL",
+      senderHash: case1.ownerHash,
+      inboundRaw: "START",
       outboundRaw:
-        'Case SR-1103 LEAKED. Alerted witness Sam. Confession leaked: "I tipped $14 to get two gas station burritos delivered across the street." Dossier: /ransom/SR-1103',
-      ransomId: "SR-1103",
-      action: "FAIL",
-      sensitiveNames: ["Sam"],
-      sensitiveSnippets: [case3.confession],
+        "North Pole Ransom Desk. Tell me your goal, deadline, and the secret you are risking if you flake. Or reply DEMO.",
+      action: "START",
     },
   ];
 
   return {
     ransoms: [case3, case2, case1],
-    turns: seededTurns,
-    visits: 0,
-    uniqueSenders: [],
-    seenEvents: [],
-    counter: 2040,
+    turns: seededRawTurns.map(toRedactedTurn),
   };
 }
 
 const globalStore = globalThis as unknown as {
-  __santasRansomSocialState?: PersistedState;
+  __santasRansomRedisFallbackState?: PersistedState;
+  __santasRansomSeedCache?: { ransoms: RansomCase[]; turns: RedactedTurn[] };
 };
 
-function loadState(): PersistedState {
-  if (globalStore.__santasRansomSocialState) {
-    return globalStore.__santasRansomSocialState;
+function getSeededData(): { ransoms: RansomCase[]; turns: RedactedTurn[] } {
+  if (!globalStore.__santasRansomSeedCache) {
+    globalStore.__santasRansomSeedCache = buildSeededData();
+  }
+  return globalStore.__santasRansomSeedCache;
+}
+
+function createFreshLocalState(): PersistedState {
+  const seeded = getSeededData();
+  return {
+    ransoms: seeded.ransoms.map((r) => ({ ...r, thread: [...r.thread] })),
+    turns: [...seeded.turns],
+    visits: 0,
+    uniqueSenders: [],
+    activeBySender: {},
+    seenEvents: {},
+    counter: 2040,
+  };
+}
+
+function loadLocalState(): PersistedState {
+  if (globalStore.__santasRansomRedisFallbackState) {
+    return globalStore.__santasRansomRedisFallbackState;
   }
 
   try {
     if (existsSync(DATA_FILE)) {
       const raw = readFileSync(DATA_FILE, "utf8");
-      const parsed = JSON.parse(raw) as PersistedState;
-      const validV2Shape =
+      const parsed = JSON.parse(raw) as Partial<PersistedState>;
+      const validShape =
         Array.isArray(parsed.ransoms) &&
         Array.isArray(parsed.turns) &&
         parsed.ransoms.every((r) => typeof r.heatLevel === "string");
-      if (validV2Shape) {
-        if (!Array.isArray(parsed.seenEvents)) parsed.seenEvents = [];
-        globalStore.__santasRansomSocialState = parsed;
-        return parsed;
+      if (validShape) {
+        const hydrated: PersistedState = {
+          ransoms: parsed.ransoms!,
+          turns: parsed.turns!.map((t) =>
+            "inbound" in t ? (t as RedactedTurn) : toRedactedTurn(t as TurnRecord)
+          ),
+          visits: Number(parsed.visits) || 0,
+          uniqueSenders: Array.isArray(parsed.uniqueSenders)
+            ? parsed.uniqueSenders
+            : [],
+          activeBySender:
+            parsed.activeBySender && typeof parsed.activeBySender === "object"
+              ? parsed.activeBySender
+              : {},
+          seenEvents:
+            parsed.seenEvents &&
+            !Array.isArray(parsed.seenEvents) &&
+            typeof parsed.seenEvents === "object"
+              ? parsed.seenEvents
+              : {},
+          counter: Number(parsed.counter) || 2040,
+        };
+        globalStore.__santasRansomRedisFallbackState = hydrated;
+        return hydrated;
       }
     }
   } catch {
-    // Ignore stale or unreadable cache
+    // Ignore stale or unreadable local cache
   }
 
-  const fresh = createSeededState();
-  globalStore.__santasRansomSocialState = fresh;
-  saveState(fresh);
+  const fresh = createFreshLocalState();
+  globalStore.__santasRansomRedisFallbackState = fresh;
+  saveLocalState(fresh);
   return fresh;
 }
 
-function saveState(state: PersistedState): void {
+function saveLocalState(state: PersistedState): void {
   if (!diskWritable) return;
   try {
     if (!existsSync(DATA_DIR)) {
@@ -341,103 +537,372 @@ function saveState(state: PersistedState): void {
   }
 }
 
-export function hasSeenWebhookEvent(eventId: string): boolean {
-  const state = loadState();
-  return state.seenEvents.includes(eventId);
-}
-
-export function markWebhookEventSeen(eventId: string): void {
-  const state = loadState();
-  if (!state.seenEvents.includes(eventId)) {
-    state.seenEvents.push(eventId);
-    if (state.seenEvents.length > 500) {
-      state.seenEvents = state.seenEvents.slice(-500);
+async function saveRansomRecord(ransom: RansomCase): Promise<void> {
+  if (getRedisConfig()) {
+    const key = `${REDIS_KEYS.casePrefix}${ransom.id.toUpperCase()}`;
+    const serialized = serializeCaseForRedis(ransom);
+    const cmds: Array<Array<string | number>> = [["SET", key, serialized]];
+    if (ransom.status === "LOCKED" && ransom.ownerHash) {
+      const active: ActiveSenderMapping = {
+        ransomId: ransom.id.toUpperCase(),
+        chatId: ransom.ownerChatId,
+        updatedAt: new Date().toISOString(),
+      };
+      cmds.push([
+        "SET",
+        `${REDIS_KEYS.activePrefix}${ransom.ownerHash}`,
+        JSON.stringify(active),
+        "EX",
+        ACTIVE_SENDER_TTL_SECONDS,
+      ]);
     }
-    saveState(state);
+    const pipe = await redisPipeline(cmds);
+    if (pipe.ok) return;
   }
+
+  const state = loadLocalState();
+  const idx = state.ransoms.findIndex(
+    (r) => r.id.toUpperCase() === ransom.id.toUpperCase()
+  );
+  if (idx >= 0) {
+    state.ransoms[idx] = ransom;
+  } else {
+    state.ransoms.unshift(ransom);
+  }
+  if (ransom.status === "LOCKED" && ransom.ownerHash) {
+    state.activeBySender[ransom.ownerHash] = {
+      ransomId: ransom.id.toUpperCase(),
+      chatId: ransom.ownerChatId,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+  saveLocalState(state);
 }
 
-export function getCounts(): StoreCounts {
-  const state = loadState();
+/**
+ * Atomically claims a Linq webhook event_id with a 1-hour TTL.
+ * Returns true if this Lambda is the first to process it, false if it is a duplicate.
+ */
+export async function claimWebhookEvent(eventId: string): Promise<boolean> {
+  const cleanId = eventId.trim();
+  if (!cleanId) return true;
+
+  if (getRedisConfig()) {
+    const res = await redisCommand<string | null>([
+      "SET",
+      `${REDIS_KEYS.webhookPrefix}${cleanId}`,
+      "1",
+      "EX",
+      WEBHOOK_TTL_SECONDS,
+      "NX",
+    ]);
+    if (res.ok) {
+      return res.result === "OK";
+    }
+  }
+
+  const state = loadLocalState();
+  const now = Date.now();
+  const existingExp = state.seenEvents[cleanId];
+  if (existingExp && existingExp > now) {
+    return false;
+  }
+
+  state.seenEvents[cleanId] = now + WEBHOOK_TTL_SECONDS * 1000;
+  // Prune expired entries when map grows
+  const keys = Object.keys(state.seenEvents);
+  if (keys.length > 500) {
+    for (const k of keys) {
+      if (state.seenEvents[k] <= now) {
+        delete state.seenEvents[k];
+      }
+    }
+  }
+  saveLocalState(state);
+  return true;
+}
+
+export async function hasSeenWebhookEvent(eventId: string): Promise<boolean> {
+  const cleanId = eventId.trim();
+  if (!cleanId) return false;
+
+  if (getRedisConfig()) {
+    const res = await redisCommand<string | null>([
+      "GET",
+      `${REDIS_KEYS.webhookPrefix}${cleanId}`,
+    ]);
+    if (res.ok) return res.result !== null;
+  }
+
+  const state = loadLocalState();
+  const exp = state.seenEvents[cleanId];
+  return Boolean(exp && exp > Date.now());
+}
+
+export async function markWebhookEventSeen(eventId: string): Promise<void> {
+  const cleanId = eventId.trim();
+  if (!cleanId) return;
+
+  if (getRedisConfig()) {
+    const res = await redisCommand([
+      "SET",
+      `${REDIS_KEYS.webhookPrefix}${cleanId}`,
+      "1",
+      "EX",
+      WEBHOOK_TTL_SECONDS,
+    ]);
+    if (res.ok) return;
+  }
+
+  const state = loadLocalState();
+  state.seenEvents[cleanId] = Date.now() + WEBHOOK_TTL_SECONDS * 1000;
+  saveLocalState(state);
+}
+
+export async function getCounts(): Promise<StoreCounts> {
+  if (getRedisConfig()) {
+    const pipe = await redisPipeline([
+      ["GET", REDIS_KEYS.visits],
+      ["SCARD", REDIS_KEYS.sendersSet],
+    ]);
+    if (pipe.ok) {
+      return {
+        visits: Number(pipe.results[0]) || 0,
+        uniqueSenders: Number(pipe.results[1]) || 0,
+      };
+    }
+  }
+
+  const state = loadLocalState();
   return {
     visits: state.visits,
     uniqueSenders: state.uniqueSenders.length,
   };
 }
 
-export function incrementVisits(): StoreCounts {
-  const state = loadState();
+export async function incrementVisits(): Promise<StoreCounts> {
+  if (getRedisConfig()) {
+    const pipe = await redisPipeline([
+      ["INCR", REDIS_KEYS.visits],
+      ["SCARD", REDIS_KEYS.sendersSet],
+    ]);
+    if (pipe.ok) {
+      return {
+        visits: Number(pipe.results[0]) || 0,
+        uniqueSenders: Number(pipe.results[1]) || 0,
+      };
+    }
+  }
+
+  const state = loadLocalState();
   state.visits += 1;
-  saveState(state);
-  return getCounts();
+  saveLocalState(state);
+  return {
+    visits: state.visits,
+    uniqueSenders: state.uniqueSenders.length,
+  };
 }
 
-export function registerSender(senderHash: string): StoreCounts {
-  const state = loadState();
+export async function registerSender(senderHash: string): Promise<StoreCounts> {
+  if (getRedisConfig()) {
+    const pipe = await redisPipeline([
+      ["SADD", REDIS_KEYS.sendersSet, senderHash],
+      ["GET", REDIS_KEYS.visits],
+      ["SCARD", REDIS_KEYS.sendersSet],
+    ]);
+    if (pipe.ok) {
+      return {
+        visits: Number(pipe.results[1]) || 0,
+        uniqueSenders: Number(pipe.results[2]) || 0,
+      };
+    }
+  }
+
+  const state = loadLocalState();
   if (!state.uniqueSenders.includes(senderHash)) {
     state.uniqueSenders.push(senderHash);
-    saveState(state);
+    saveLocalState(state);
   }
-  return getCounts();
+  return {
+    visits: state.visits,
+    uniqueSenders: state.uniqueSenders.length,
+  };
 }
 
-export function listPublicRansoms(): PublicRansomCase[] {
-  const state = loadState();
+export async function listPublicRansoms(): Promise<PublicRansomCase[]> {
+  if (getRedisConfig()) {
+    const idsRes = await redisCommand<string[]>([
+      "LRANGE",
+      REDIS_KEYS.casesList,
+      0,
+      49,
+    ]);
+    if (idsRes.ok) {
+      const seen = new Set<string>();
+      const uniqueIds: string[] = [];
+      for (const rawId of idsRes.result || []) {
+        const up = String(rawId || "").trim().toUpperCase();
+        if (up && !seen.has(up)) {
+          seen.add(up);
+          uniqueIds.push(up);
+        }
+      }
+
+      const liveCases: RansomCase[] = [];
+      if (uniqueIds.length > 0) {
+        const mgetRes = await redisCommand<Array<string | null>>([
+          "MGET",
+          ...uniqueIds.map((id) => `${REDIS_KEYS.casePrefix}${id}`),
+        ]);
+        if (mgetRes.ok && Array.isArray(mgetRes.result)) {
+          for (const raw of mgetRes.result) {
+            const parsed = parseJsonSafe<RansomCase>(raw);
+            if (parsed && parsed.id) {
+              liveCases.push(parsed);
+            }
+          }
+        }
+      }
+
+      const presentIds = new Set(liveCases.map((r) => r.id.toUpperCase()));
+      const seeded = getSeededData().ransoms.filter(
+        (r) => !presentIds.has(r.id.toUpperCase())
+      );
+      return [...liveCases, ...seeded].map(toPublicRansom);
+    }
+  }
+
+  const state = loadLocalState();
   return state.ransoms.map(toPublicRansom);
 }
 
-export function getRansomById(id: string): RansomCase | undefined {
-  const state = loadState();
+export async function getRansomById(
+  id: string
+): Promise<RansomCase | undefined> {
   const target = id.trim().toUpperCase();
+  if (!target) return undefined;
+
+  if (getRedisConfig()) {
+    const res = await redisCommand<string | null>([
+      "GET",
+      `${REDIS_KEYS.casePrefix}${target}`,
+    ]);
+    if (res.ok) {
+      const parsed = parseJsonSafe<RansomCase>(res.result);
+      if (parsed) return parsed;
+      const seeded = getSeededData().ransoms.find(
+        (r) => r.id.toUpperCase() === target
+      );
+      return seeded ? { ...seeded, thread: [...seeded.thread] } : undefined;
+    }
+  }
+
+  const state = loadLocalState();
   return state.ransoms.find((r) => r.id.toUpperCase() === target);
 }
 
-export function getPublicRansomById(id: string): PublicRansomCase | undefined {
-  const found = getRansomById(id);
+export async function getPublicRansomById(
+  id: string
+): Promise<PublicRansomCase | undefined> {
+  const found = await getRansomById(id);
   return found ? toPublicRansom(found) : undefined;
 }
 
-export function getLatestLockedForSender(
+export async function getLatestLockedForSender(
   senderHash: string
-): RansomCase | undefined {
-  const state = loadState();
-  return (
-    state.ransoms.find(
-      (r) => r.ownerHash === senderHash && r.status === "LOCKED"
-    ) || state.ransoms.find((r) => r.status === "LOCKED")
+): Promise<RansomCase | undefined> {
+  if (getRedisConfig()) {
+    const activeRes = await redisCommand<string | null>([
+      "GET",
+      `${REDIS_KEYS.activePrefix}${senderHash}`,
+    ]);
+    if (activeRes.ok) {
+      const mapping = parseJsonSafe<ActiveSenderMapping>(activeRes.result);
+      if (mapping?.ransomId) {
+        const direct = await getRansomById(mapping.ransomId);
+        if (direct && direct.status === "LOCKED") {
+          return direct;
+        }
+      }
+
+      // Scan recent cases for this sender if mapping expired or rotated
+      const idsRes = await redisCommand<string[]>([
+        "LRANGE",
+        REDIS_KEYS.casesList,
+        0,
+        29,
+      ]);
+      if (idsRes.ok && Array.isArray(idsRes.result) && idsRes.result.length > 0) {
+        const uniqueIds = Array.from(
+          new Set(idsRes.result.map((v) => String(v).trim().toUpperCase()))
+        );
+        const mgetRes = await redisCommand<Array<string | null>>([
+          "MGET",
+          ...uniqueIds.map((id) => `${REDIS_KEYS.casePrefix}${id}`),
+        ]);
+        if (mgetRes.ok && Array.isArray(mgetRes.result)) {
+          for (const raw of mgetRes.result) {
+            const parsed = parseJsonSafe<RansomCase>(raw);
+            if (
+              parsed &&
+              parsed.ownerHash === senderHash &&
+              parsed.status === "LOCKED"
+            ) {
+              return parsed;
+            }
+          }
+        }
+      }
+      return undefined;
+    }
+  }
+
+  const state = loadLocalState();
+  const mapped = state.activeBySender[senderHash];
+  if (mapped?.ransomId) {
+    const direct = state.ransoms.find(
+      (r) =>
+        r.id.toUpperCase() === mapped.ransomId.toUpperCase() &&
+        r.status === "LOCKED"
+    );
+    if (direct) return direct;
+  }
+  return state.ransoms.find(
+    (r) => r.ownerHash === senderHash && r.status === "LOCKED"
   );
 }
 
-export function attachWitnessToRansom(params: {
+export async function attachWitnessToRansom(params: {
   ransomId: string;
   witnessChatId?: string;
   witnessLabel?: string;
-}): RansomCase | null {
-  const state = loadState();
-  const ransom = state.ransoms.find(
-    (r) => r.id.toUpperCase() === params.ransomId.trim().toUpperCase()
-  );
+}): Promise<RansomCase | null> {
+  const ransom = await getRansomById(params.ransomId);
   if (!ransom) return null;
 
   ransom.witnessVerified = true;
   if (params.witnessChatId) {
     ransom.witnessChatId = params.witnessChatId;
   }
-  if (params.witnessLabel && !ransom.friendName) {
-    ransom.friendName = params.witnessLabel;
+  if (params.witnessLabel && !isNamedFriend(ransom.friendName)) {
+    ransom.friendName = normalizeFriendName(params.witnessLabel);
   }
   ransom.witnessJoinedAt = new Date().toISOString();
+  const witnessDisplay = isNamedFriend(ransom.friendName)
+    ? `Witness ${ransom.friendName}`
+    : "Live witness";
   ransom.thread.push({
     id: `witness-${Date.now().toString(36)}`,
     sender: "santa",
-    text: `Witness ${ransom.friendName} verified via ${ransom.witnessCode}. If you miss zero, they get the iMessage alert directly.`,
+    text: `${witnessDisplay} verified via ${ransom.witnessCode}. If you miss zero, they get the iMessage alert directly.`,
     timestamp: ransom.witnessJoinedAt,
   });
-  saveState(state);
+
+  await saveRansomRecord(ransom);
   return ransom;
 }
 
-export function rehydrateRansomIfMissing(snapshot: {
+export async function rehydrateRansomIfMissing(snapshot: {
   id: string;
   goal: string;
   deadlineMinutes: 1 | 15 | 60;
@@ -450,11 +915,10 @@ export function rehydrateRansomIfMissing(snapshot: {
   witnessVerified?: boolean;
   ownerPhoneMasked?: string;
   thread?: RansomCase["thread"];
-}): RansomCase {
-  const existing = getRansomById(snapshot.id);
+}): Promise<RansomCase> {
+  const existing = await getRansomById(snapshot.id);
   if (existing) return existing;
 
-  const state = loadState();
   const id = snapshot.id.trim().toUpperCase();
   const goal = snapshot.goal.trim() || "Deadline pact";
   const heatLevel: HeatLevel =
@@ -463,7 +927,7 @@ export function rehydrateRansomIfMissing(snapshot: {
     snapshot.heatLevel === "NUCLEAR"
       ? snapshot.heatLevel
       : "SPICY";
-  const friendName = snapshot.friendName.trim() || "Alex";
+  const friendName = normalizeFriendName(snapshot.friendName);
   const ownerHash = hashSenderId(`rehydrated-${id}`);
   const witnessCode = snapshot.witnessCode || `JOIN ${id}`;
 
@@ -504,32 +968,67 @@ export function rehydrateRansomIfMissing(snapshot: {
     thread,
   };
 
+  if (getRedisConfig()) {
+    const serialized = serializeCaseForRedis(restored);
+    const pipe = await redisPipeline([
+      ["SET", `${REDIS_KEYS.casePrefix}${id}`, serialized],
+      ["LREM", REDIS_KEYS.casesList, 0, id],
+      ["LPUSH", REDIS_KEYS.casesList, id],
+      ["LTRIM", REDIS_KEYS.casesList, 0, MAX_REDIS_CASES - 1],
+    ]);
+    if (pipe.ok) return restored;
+  }
+
+  const state = loadLocalState();
   state.ransoms.unshift(restored);
-  saveState(state);
+  saveLocalState(state);
   return restored;
 }
 
-export function createRansom(input: CreateRansomInput): {
+export async function createRansom(input: CreateRansomInput): Promise<{
   ransom: RansomCase;
   publicRansom: PublicRansomCase;
   counts: StoreCounts;
-} {
-  const state = loadState();
-  state.counter += 1;
-  const id = `SR-${state.counter}`;
+}> {
+  let nextNum = 2041;
+  const usingRedis = Boolean(getRedisConfig());
+
+  if (usingRedis) {
+    const counterPipe = await redisPipeline([
+      ["SET", REDIS_KEYS.counter, 2040, "NX"],
+      ["INCR", REDIS_KEYS.counter],
+    ]);
+    if (counterPipe.ok) {
+      const val = Number(counterPipe.results[1]);
+      if (Number.isFinite(val) && val > 0) {
+        nextNum = val;
+      }
+    } else {
+      const state = loadLocalState();
+      state.counter += 1;
+      nextNum = state.counter;
+    }
+  } else {
+    const state = loadLocalState();
+    state.counter += 1;
+    nextNum = state.counter;
+  }
+
+  const id = `SR-${nextNum}`;
   const witnessCode = `JOIN ${id}`;
   const createdMs = Date.now();
   const deadlineMinutes = input.deadlineMinutes;
   const expiresMs = createdMs + deadlineMinutes * 60 * 1000;
   const ownerPhone = input.ownerPhone?.trim() || "web-builder";
   const ownerHash = hashSenderId(ownerPhone);
+  const friendName = normalizeFriendName(input.friendName);
 
   const openingCheckIn = sendCheckIn({
     ransomId: id,
     goal: input.goal,
     heatLevel: input.heatLevel,
     deadlineMinutes,
-    friendName: input.friendName,
+    friendName,
     witnessCode,
   });
 
@@ -545,24 +1044,97 @@ export function createRansom(input: CreateRansomInput): {
     ownerPhone,
     ownerHash,
     ownerChatId: input.ownerChatId,
-    friendName: input.friendName.trim() || "Your Friend",
+    friendName,
     witnessCode,
     witnessVerified: false,
     status: "LOCKED",
     thread: [openingCheckIn],
   };
 
+  if (usingRedis) {
+    const serialized = serializeCaseForRedis(ransom);
+    const active: ActiveSenderMapping = {
+      ransomId: id,
+      chatId: input.ownerChatId,
+      updatedAt: ransom.createdAt,
+    };
+    const pipe = await redisPipeline([
+      ["SET", `${REDIS_KEYS.casePrefix}${id}`, serialized],
+      ["LPUSH", REDIS_KEYS.casesList, id],
+      ["LTRIM", REDIS_KEYS.casesList, 0, MAX_REDIS_CASES - 1],
+      [
+        "SET",
+        `${REDIS_KEYS.activePrefix}${ownerHash}`,
+        JSON.stringify(active),
+        "EX",
+        ACTIVE_SENDER_TTL_SECONDS,
+      ],
+      ["SADD", REDIS_KEYS.sendersSet, ownerHash],
+      ["GET", REDIS_KEYS.visits],
+      ["SCARD", REDIS_KEYS.sendersSet],
+    ]);
+    if (pipe.ok) {
+      return {
+        ransom,
+        publicRansom: toPublicRansom(ransom),
+        counts: {
+          visits: Number(pipe.results[5]) || 0,
+          uniqueSenders: Number(pipe.results[6]) || 0,
+        },
+      };
+    }
+  }
+
+  const state = loadLocalState();
   state.ransoms.unshift(ransom);
+  state.activeBySender[ownerHash] = {
+    ransomId: id,
+    chatId: input.ownerChatId,
+    updatedAt: ransom.createdAt,
+  };
   if (!state.uniqueSenders.includes(ownerHash)) {
     state.uniqueSenders.push(ownerHash);
   }
-  saveState(state);
+  saveLocalState(state);
 
   return {
     ransom,
     publicRansom: toPublicRansom(ransom),
-    counts: getCounts(),
+    counts: {
+      visits: state.visits,
+      uniqueSenders: state.uniqueSenders.length,
+    },
   };
+}
+
+async function clearActiveSenderIfMatching(
+  ownerHash: string,
+  ransomId: string
+): Promise<void> {
+  if (!ownerHash) return;
+
+  if (getRedisConfig()) {
+    const res = await redisCommand<string | null>([
+      "GET",
+      `${REDIS_KEYS.activePrefix}${ownerHash}`,
+    ]);
+    if (res.ok) {
+      const mapping = parseJsonSafe<ActiveSenderMapping>(res.result);
+      if (mapping?.ransomId?.toUpperCase() === ransomId.toUpperCase()) {
+        await redisCommand(["DEL", `${REDIS_KEYS.activePrefix}${ownerHash}`]);
+      }
+      return;
+    }
+  }
+
+  const state = loadLocalState();
+  if (
+    state.activeBySender[ownerHash]?.ransomId?.toUpperCase() ===
+    ransomId.toUpperCase()
+  ) {
+    delete state.activeBySender[ownerHash];
+    saveLocalState(state);
+  }
 }
 
 export async function resolveProofOnRansom(
@@ -573,10 +1145,7 @@ export async function resolveProofOnRansom(
     precomputedCheck?: ProofCheckResult;
   }
 ): Promise<RansomCase | null> {
-  const state = loadState();
-  const ransom = state.ransoms.find(
-    (r) => r.id.toUpperCase() === id.trim().toUpperCase()
-  );
+  const ransom = await getRansomById(id);
   if (!ransom) return null;
   if (ransom.status !== "LOCKED") return ransom;
 
@@ -623,7 +1192,10 @@ export async function resolveProofOnRansom(
     timestamp: check.checkedAt,
   });
 
-  saveState(state);
+  await saveRansomRecord(ransom);
+  if (check.passed) {
+    await clearActiveSenderIfMatching(ransom.ownerHash, ransom.id);
+  }
   return ransom;
 }
 
@@ -631,10 +1203,7 @@ export async function failRansom(
   id: string,
   precomputedDissTrack?: DissTrack
 ): Promise<RansomCase | null> {
-  const state = loadState();
-  const ransom = state.ransoms.find(
-    (r) => r.id.toUpperCase() === id.trim().toUpperCase()
-  );
+  const ransom = await getRansomById(id);
   if (!ransom) return null;
   if (ransom.status !== "LOCKED") return ransom;
 
@@ -671,9 +1240,14 @@ export async function failRansom(
     engine: dissTrack.engine,
   });
 
+  const named = isNamedFriend(ransom.friendName);
   const dispatchNote = ransom.witnessVerified
-    ? `Clock expired on "${ransom.goal}". Exposed directly to witness ${ransom.friendName} on iMessage. Diss track live.`
-    : `Clock expired on "${ransom.goal}". Confession unsealed publicly and diss track live (ready to forward to ${ransom.friendName}).`;
+    ? named
+      ? `Clock expired on "${ransom.goal}". Exposed directly to witness ${ransom.friendName} on iMessage. Diss track live.`
+      : `Clock expired on "${ransom.goal}". Exposed directly to your verified witness on iMessage. Diss track live.`
+    : named
+    ? `Clock expired on "${ransom.goal}". Confession unsealed publicly and diss track live (ready to forward to ${ransom.friendName}).`
+    : `Clock expired on "${ransom.goal}". Confession unsealed publicly and diss track live (ready to forward to a friend).`;
 
   ransom.thread.push(
     {
@@ -685,14 +1259,14 @@ export async function failRansom(
     betrayal.threadMessage
   );
 
-  saveState(state);
+  await saveRansomRecord(ransom);
+  await clearActiveSenderIfMatching(ransom.ownerHash, ransom.id);
   return ransom;
 }
 
-export function appendTurn(
+export async function appendTurn(
   turn: Omit<TurnRecord, "id" | "timestamp">
-): RedactedTurn {
-  const state = loadState();
+): Promise<RedactedTurn> {
   const full: TurnRecord = {
     ...turn,
     id: `turn-${Date.now().toString(36)}-${Math.random()
@@ -700,18 +1274,52 @@ export function appendTurn(
       .slice(2, 6)}`,
     timestamp: new Date().toISOString(),
   };
-  state.turns.push(full);
-  if (state.turns.length > 50) {
-    state.turns = state.turns.slice(-50);
+  const redacted = toRedactedTurn(full);
+
+  if (getRedisConfig()) {
+    const pipe = await redisPipeline([
+      ["LPUSH", REDIS_KEYS.turnsList, JSON.stringify(redacted)],
+      ["LTRIM", REDIS_KEYS.turnsList, 0, MAX_REDIS_TURNS - 1],
+    ]);
+    if (pipe.ok) {
+      return redacted;
+    }
   }
-  saveState(state);
-  return toRedactedTurn(full);
+
+  const state = loadLocalState();
+  state.turns.unshift(redacted);
+  if (state.turns.length > MAX_REDIS_TURNS) {
+    state.turns = state.turns.slice(0, MAX_REDIS_TURNS);
+  }
+  saveLocalState(state);
+  return redacted;
 }
 
-export function getRecentRedactedTurns(limit = 5): RedactedTurn[] {
-  const state = loadState();
-  return state.turns
-    .slice(-limit)
-    .reverse()
-    .map(toRedactedTurn);
+export async function getRecentRedactedTurns(
+  limit = 5
+): Promise<RedactedTurn[]> {
+  if (getRedisConfig()) {
+    const res = await redisCommand<string[]>([
+      "LRANGE",
+      REDIS_KEYS.turnsList,
+      0,
+      Math.max(0, limit - 1),
+    ]);
+    if (res.ok) {
+      const liveTurns = (res.result || [])
+        .map((raw) => parseJsonSafe<RedactedTurn>(raw))
+        .filter((t): t is RedactedTurn => Boolean(t && t.id));
+
+      if (liveTurns.length >= limit) {
+        return liveTurns.slice(0, limit);
+      }
+
+      const seen = new Set(liveTurns.map((t) => t.id));
+      const seededPad = getSeededData().turns.filter((t) => !seen.has(t.id));
+      return [...liveTurns, ...seededPad].slice(0, limit);
+    }
+  }
+
+  const state = loadLocalState();
+  return state.turns.slice(0, limit);
 }

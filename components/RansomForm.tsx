@@ -160,7 +160,7 @@ export function RansomForm({
           heatLevel,
           confession: confession.trim(),
           confessionImageDataUrl,
-          friendName: friendName.trim() || "Alex",
+          friendName: friendName.trim(),
         }),
       });
       const data = (await res.json()) as {
@@ -332,7 +332,7 @@ export function RansomForm({
             type="text"
             value={friendName}
             onChange={(e) => setFriendName(e.target.value)}
-            placeholder="Alex"
+            placeholder="Optional (e.g. Maya)"
             className="mt-1 w-full border-2 border-[#8C6239] bg-[#100906] px-3 py-2 text-xs text-[#F7EAD7] placeholder-[#8A7561] outline-none focus:border-[#F5B841]"
           />
         </div>

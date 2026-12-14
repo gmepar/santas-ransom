@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateDissTrackWithGemini } from "@/lib/gemini";
 import { sendLinqChatMessage } from "@/lib/linq";
-import { toPublicRansom } from "@/lib/redact";
+import { isNamedFriend, toPublicRansom } from "@/lib/redact";
 import {
   appendTurn,
   failRansom,
@@ -33,9 +33,9 @@ export async function POST(
     // Allow empty POST body
   }
 
-  let existing = getRansomById(id);
+  let existing = await getRansomById(id);
   if (!existing && fallbackCase) {
-    existing = rehydrateRansomIfMissing({
+    existing = await rehydrateRansomIfMissing({
       id,
       goal: fallbackCase.goal,
       deadlineMinutes: fallbackCase.deadlineMinutes,
@@ -86,22 +86,25 @@ export async function POST(
     );
   }
 
-  appendTurn({
+  await appendTurn({
     channel: "web",
     senderHash: updated.ownerHash,
     inboundRaw: `FAIL ${updated.id}`,
-    outboundRaw: `Case ${updated.id} LEAKED. Alerted ${updated.friendName}. Confession leaked: "${updated.confession}" Dossier: /ransom/${updated.id}`,
+    outboundRaw: `Case ${updated.id} LEAKED.${isNamedFriend(updated.friendName) ? ` Alerted ${updated.friendName}.` : ""} Confession leaked: "${updated.confession}" Dossier: /ransom/${updated.id}`,
     ransomId: updated.id,
     action: "FAIL",
-    sensitiveNames: [updated.friendName],
+    sensitiveNames: isNamedFriend(updated.friendName)
+      ? [updated.friendName]
+      : [],
     sensitiveSnippets: [updated.confession],
   });
 
+  const counts = await getCounts();
   return NextResponse.json(
     {
       ok: true,
       ransom: toPublicRansom(updated),
-      counts: getCounts(),
+      counts,
     },
     { status: 200 }
   );

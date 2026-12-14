@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyPhotoProofWithGemini } from "@/lib/gemini";
-import { toPublicRansom } from "@/lib/redact";
+import { isNamedFriend, toPublicRansom } from "@/lib/redact";
 import {
   appendTurn,
   getCounts,
@@ -43,9 +43,9 @@ export async function POST(
     // Allow empty body
   }
 
-  let existing = getRansomById(id);
+  let existing = await getRansomById(id);
   if (!existing && fallbackCase) {
-    existing = rehydrateRansomIfMissing({
+    existing = await rehydrateRansomIfMissing({
       id,
       goal: fallbackCase.goal,
       deadlineMinutes: fallbackCase.deadlineMinutes,
@@ -90,23 +90,26 @@ export async function POST(
   }
 
   const statusWord = updated.status === "CLEARED" ? "CLEARED" : "REJECTED";
-  appendTurn({
+  await appendTurn({
     channel: "web",
     senderHash: updated.ownerHash,
     inboundRaw: `PROOF ${caption || "Photo proof attached"}`,
     outboundRaw: `Case ${updated.id} ${statusWord}. ${updated.proofResult?.santaReply || ""} Dossier: /ransom/${updated.id}`,
     ransomId: updated.id,
     action: "PROOF",
-    sensitiveNames: [updated.friendName],
+    sensitiveNames: isNamedFriend(updated.friendName)
+      ? [updated.friendName]
+      : [],
     sensitiveSnippets: [updated.confession],
   });
 
+  const counts = await getCounts();
   return NextResponse.json(
     {
       ok: true,
       passed: updated.proofResult?.passed ?? updated.status === "CLEARED",
       ransom: toPublicRansom(updated),
-      counts: getCounts(),
+      counts,
     },
     { status: 200 }
   );

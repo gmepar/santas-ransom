@@ -4,7 +4,12 @@ import {
   verifyPhotoProofWithGemini,
 } from "./gemini";
 import { reportLinqUserToMerryShipmas } from "./linq";
-import { hashSenderId, toPublicRansom } from "./redact";
+import {
+  hashSenderId,
+  isNamedFriend,
+  normalizeFriendName,
+  toPublicRansom,
+} from "./redact";
 import {
   appendTurn,
   attachWitnessToRansom,
@@ -29,7 +34,7 @@ const DEMO_PRESET = {
   deadlineMinutes: 15 as DeadlineMinutes,
   heatLevel: "SPICY" as HeatLevel,
   confession: "I still debug with console.log and tell everyone I'm senior",
-  friendName: "Alex",
+  friendName: "Alex" as string | null,
 };
 
 function parseDeadlineMinutes(raw: string): DeadlineMinutes {
@@ -46,7 +51,13 @@ function parseHeatLevel(raw: string): HeatLevel {
   return "SPICY";
 }
 
-function parsePactFallback(text: string) {
+function parsePactFallback(text: string): {
+  goal: string;
+  deadlineMinutes: DeadlineMinutes;
+  heatLevel: HeatLevel;
+  confession: string;
+  friendName: string | null;
+} {
   const trimmed = text.trim();
   if (/^(demo|fill demo|sample)$/i.test(trimmed)) {
     return { ...DEMO_PRESET };
@@ -79,16 +90,20 @@ function parsePactFallback(text: string) {
         .trim() ||
       (parts.length >= 4
         ? parts[3].replace(/^(friend|witness)\s*[:=-]\s*/i, "").trim()
-        : DEMO_PRESET.friendName);
+        : "");
+
+    const cleanedFriend = friendRaw
+      .replace(/\+?\d[\d\s().-]{5,}\d/g, "")
+      .trim();
 
     return {
       goal: goalPart || DEMO_PRESET.goal,
       deadlineMinutes,
       heatLevel,
       confession: confPart || DEMO_PRESET.confession,
-      friendName:
-        friendRaw.replace(/\+?\d[\d\s().-]{5,}\d/g, "").trim() ||
-        DEMO_PRESET.friendName,
+      friendName: isNamedFriend(cleanedFriend)
+        ? cleanedFriend.slice(0, 40)
+        : null,
     };
   }
 
@@ -104,7 +119,7 @@ function parsePactFallback(text: string) {
     deadlineMinutes,
     heatLevel,
     confession: DEMO_PRESET.confession,
-    friendName: DEMO_PRESET.friendName,
+    friendName: null,
   };
 }
 
@@ -112,7 +127,7 @@ export async function runBrain(req: BrainRequest): Promise<BrainResponse> {
   const channel: MessageChannel = req.channel === "linq" ? "linq" : "web";
   const rawSender = req.sender?.trim() || "web-tester";
   const senderHash = hashSenderId(rawSender);
-  registerSender(senderHash);
+  const initialCounts = await registerSender(senderHash);
 
   if (channel === "linq") {
     void reportLinqUserToMerryShipmas(rawSender);
@@ -125,47 +140,49 @@ export async function runBrain(req: BrainRequest): Promise<BrainResponse> {
   // 1. START / onboarding
   if ((!msg && !hasPhoto) || /^(START|HI|HELLO|HELP|MENU)$/i.test(upper)) {
     const reply =
-      'North Pole Ransom Desk. Tell me your promise, deadline, and the secret you are risking if you flake (for example: "30 push-ups in 15m, if I fail tell Alex I still debug with console.log"). Or reply DEMO.';
-    const turn = appendTurn({
+      'North Pole Ransom Desk. Tell me your promise, deadline, and the secret you are risking if you flake (for example: "30 push-ups in 15m, if I fail tell Maya I still debug with console.log"). Or reply DEMO.';
+    const turn = await appendTurn({
       channel,
       senderHash,
       inboundRaw: msg || "START",
       outboundRaw: reply,
       action: "START",
     });
-    return { ok: true, action: "START", reply, counts: getCounts(), turn };
+    return { ok: true, action: "START", reply, counts: initialCounts, turn };
   }
 
   // 2. JOIN SR-XXXX (Real Friend Witness Mode - prevents Linq Error 2008!)
   const joinMatch = msg.match(/^JOIN\s+(SR-\d+)/i);
   if (joinMatch) {
     const targetId = joinMatch[1].toUpperCase();
-    const attached = attachWitnessToRansom({
+    const attached = await attachWitnessToRansom({
       ransomId: targetId,
       witnessChatId: req.chatId,
     });
     if (!attached) {
       const reply = `No active case found for ${targetId}. Double-check the witness code and try again.`;
-      const turn = appendTurn({
+      const turn = await appendTurn({
         channel,
         senderHash,
         inboundRaw: msg,
         outboundRaw: reply,
         action: "JOIN",
       });
-      return { ok: true, action: "JOIN", reply, counts: getCounts(), turn };
+      return { ok: true, action: "JOIN", reply, counts: initialCounts, turn };
     }
 
     const dossierUrl = `/ransom/${attached.id}`;
     const reply = `You are verified as live witness for Case ${attached.id} ("${attached.goal}"). If they miss the clock, Santa sends you their unsealed confession and Rudolph's diss track right here. Dossier: ${dossierUrl}`;
-    const turn = appendTurn({
+    const turn = await appendTurn({
       channel,
       senderHash,
       inboundRaw: msg,
       outboundRaw: reply,
       ransomId: attached.id,
       action: "JOIN",
-      sensitiveNames: [attached.friendName],
+      sensitiveNames: isNamedFriend(attached.friendName)
+        ? [attached.friendName]
+        : [],
       sensitiveSnippets: [attached.confession],
     });
     return {
@@ -176,7 +193,7 @@ export async function runBrain(req: BrainRequest): Promise<BrainResponse> {
       dossierUrl,
       status: attached.status,
       ransom: toPublicRansom(attached),
-      counts: getCounts(),
+      counts: await getCounts(),
       turn,
     };
   }
@@ -188,20 +205,20 @@ export async function runBrain(req: BrainRequest): Promise<BrainResponse> {
     /^(DONE|FINISHED|CLEARED|SENT PROOF)\b/i.test(msg)
   ) {
     const target = req.ransomId
-      ? getRansomById(req.ransomId)
-      : getLatestLockedForSender(senderHash);
+      ? await getRansomById(req.ransomId)
+      : await getLatestLockedForSender(senderHash);
 
     if (!target) {
       const reply =
         "No sealed case on your line yet. Tell me your goal and secret, or reply DEMO first.";
-      const turn = appendTurn({
+      const turn = await appendTurn({
         channel,
         senderHash,
         inboundRaw: msg || "[PHOTO]",
         outboundRaw: reply,
         action: "STATUS",
       });
-      return { ok: true, action: "STATUS", reply, counts: getCounts(), turn };
+      return { ok: true, action: "STATUS", reply, counts: initialCounts, turn };
     }
 
     const caption =
@@ -234,14 +251,16 @@ export async function runBrain(req: BrainRequest): Promise<BrainResponse> {
       ? `Case ${target.id} ${verdictTag}. ${updated.proofResult.santaReply} Dossier: ${dossierUrl}`
       : `Case ${target.id} CLEARED. Dossier: ${dossierUrl}`;
 
-    const turn = appendTurn({
+    const turn = await appendTurn({
       channel,
       senderHash,
       inboundRaw: msg || "[PHOTO PROOF]",
       outboundRaw: reply,
       ransomId: target.id,
       action: "PROOF",
-      sensitiveNames: [target.friendName],
+      sensitiveNames: isNamedFriend(target.friendName)
+        ? [target.friendName]
+        : [],
       sensitiveSnippets: [target.confession],
     });
 
@@ -253,7 +272,7 @@ export async function runBrain(req: BrainRequest): Promise<BrainResponse> {
       dossierUrl,
       status: updated?.status,
       ransom: publicCase,
-      counts: getCounts(),
+      counts: await getCounts(),
       turn,
     };
   }
@@ -261,20 +280,20 @@ export async function runBrain(req: BrainRequest): Promise<BrainResponse> {
   // 4. FAIL / leak + bespoke Gemini diss track flow
   if (/^(FAIL|FAIL NOW|QUIT|GIVE UP|LEAK|SURRENDER|FLAKE)\b/i.test(msg)) {
     const target = req.ransomId
-      ? getRansomById(req.ransomId)
-      : getLatestLockedForSender(senderHash);
+      ? await getRansomById(req.ransomId)
+      : await getLatestLockedForSender(senderHash);
 
     if (!target) {
       const reply =
         "No active ransom to expose. Reply DEMO to seal a test pact, then try PROOF or FAIL.";
-      const turn = appendTurn({
+      const turn = await appendTurn({
         channel,
         senderHash,
         inboundRaw: msg,
         outboundRaw: reply,
         action: "STATUS",
       });
-      return { ok: true, action: "STATUS", reply, counts: getCounts(), turn };
+      return { ok: true, action: "STATUS", reply, counts: initialCounts, turn };
     }
 
     const geminiDiss = await generateDissTrackWithGemini({
@@ -288,9 +307,14 @@ export async function runBrain(req: BrainRequest): Promise<BrainResponse> {
     const publicCase = updated ? toPublicRansom(updated) : undefined;
     const dossierUrl = `/ransom/${target.id}`;
     const openingBar = updated?.dissTrack?.bars[0] || "";
+    const namedFriend = isNamedFriend(target.friendName);
     const deliveryNote = updated?.witnessVerified
-      ? `Sent directly to verified witness ${target.friendName} on iMessage.`
-      : `Exposed publicly (share the dossier with ${target.friendName}).`;
+      ? namedFriend
+        ? `Sent directly to verified witness ${target.friendName} on iMessage.`
+        : "Sent directly to your verified witness on iMessage."
+      : namedFriend
+      ? `Exposed publicly (share the dossier with ${target.friendName}).`
+      : "Exposed publicly (share the dossier with a friend).";
     const reply = `Case ${target.id} LEAKED. ${deliveryNote} Diss tape live: "${openingBar}" Dossier: ${dossierUrl}`;
 
     const witnessAlert =
@@ -303,14 +327,14 @@ export async function runBrain(req: BrainRequest): Promise<BrainResponse> {
           }
         : undefined;
 
-    const turn = appendTurn({
+    const turn = await appendTurn({
       channel,
       senderHash,
       inboundRaw: msg,
       outboundRaw: reply,
       ransomId: target.id,
       action: "FAIL",
-      sensitiveNames: [target.friendName],
+      sensitiveNames: namedFriend ? [target.friendName] : [],
       sensitiveSnippets: [target.confession],
     });
 
@@ -323,7 +347,7 @@ export async function runBrain(req: BrainRequest): Promise<BrainResponse> {
       status: updated?.status,
       ransom: publicCase,
       witnessAlert,
-      counts: getCounts(),
+      counts: await getCounts(),
       turn,
     };
   }
@@ -331,12 +355,12 @@ export async function runBrain(req: BrainRequest): Promise<BrainResponse> {
   // 5. STATUS
   if (/^STATUS\b/i.test(msg)) {
     const target = req.ransomId
-      ? getRansomById(req.ransomId)
-      : getLatestLockedForSender(senderHash);
+      ? await getRansomById(req.ransomId)
+      : await getLatestLockedForSender(senderHash);
     const reply = target
       ? `Case ${target.id}: ${target.status}. Goal: "${target.goal}" (${target.heatLevel}). Witness code: ${target.witnessCode}. Dossier: /ransom/${target.id}`
       : "No active case on file. Reply START or DEMO to seal one.";
-    const turn = appendTurn({
+    const turn = await appendTurn({
       channel,
       senderHash,
       inboundRaw: msg,
@@ -352,7 +376,7 @@ export async function runBrain(req: BrainRequest): Promise<BrainResponse> {
       dossierUrl: target ? `/ransom/${target.id}` : undefined,
       status: target?.status,
       ransom: target ? toPublicRansom(target) : undefined,
-      counts: getCounts(),
+      counts: await getCounts(),
       turn,
     };
   }
@@ -366,14 +390,14 @@ export async function runBrain(req: BrainRequest): Promise<BrainResponse> {
   // If Gemini determines the message is banter/question rather than a pact
   if (geminiParsed && !geminiParsed.isPact && geminiParsed.santaReply) {
     const reply = `${geminiParsed.santaReply} Tell me your promise + secret (or reply DEMO) to seal a case.`;
-    const turn = appendTurn({
+    const turn = await appendTurn({
       channel,
       senderHash,
       inboundRaw: msg,
       outboundRaw: reply,
       action: "STATUS",
     });
-    return { ok: true, action: "STATUS", reply, counts: getCounts(), turn };
+    return { ok: true, action: "STATUS", reply, counts: initialCounts, turn };
   }
 
   const fallback = parsePactFallback(msg);
@@ -382,9 +406,10 @@ export async function runBrain(req: BrainRequest): Promise<BrainResponse> {
     geminiParsed?.deadlineMinutes || fallback.deadlineMinutes;
   const heatLevel = geminiParsed?.heatLevel || fallback.heatLevel;
   const confession = geminiParsed?.confession || fallback.confession;
-  const friendName = geminiParsed?.friendName || fallback.friendName;
+  const explicitFriend = geminiParsed?.friendName || fallback.friendName;
+  const friendName = normalizeFriendName(explicitFriend);
 
-  const created = createRansom({
+  const created = await createRansom({
     goal,
     deadlineMinutes,
     heatLevel,
@@ -399,16 +424,20 @@ export async function runBrain(req: BrainRequest): Promise<BrainResponse> {
   const santaFlair = geminiParsed?.santaReply
     ? `${geminiParsed.santaReply} `
     : "";
-  const reply = `${santaFlair}Case ${created.ransom.id} SEALED (${created.ransom.heatLevel}, ${created.ransom.deadlineMinutes}m). Send photo proof before zero, or reply FAIL. Optional live witness code for ${created.ransom.friendName}: "${created.ransom.witnessCode}". Dossier: ${dossierUrl}`;
+  const namedFriend = isNamedFriend(created.ransom.friendName);
+  const witnessLine = namedFriend
+    ? `Optional live witness code for ${created.ransom.friendName}: "${created.ransom.witnessCode}".`
+    : `Optional witness code (send to a friend): "${created.ransom.witnessCode}".`;
+  const reply = `${santaFlair}Case ${created.ransom.id} SEALED (${created.ransom.heatLevel}, ${created.ransom.deadlineMinutes}m). Send photo proof before zero, or reply FAIL. ${witnessLine} Dossier: ${dossierUrl}`;
 
-  const turn = appendTurn({
+  const turn = await appendTurn({
     channel,
     senderHash,
     inboundRaw: msg,
     outboundRaw: reply,
     ransomId: created.ransom.id,
     action: "CREATE",
-    sensitiveNames: [created.ransom.friendName],
+    sensitiveNames: namedFriend ? [created.ransom.friendName] : [],
     sensitiveSnippets: [created.ransom.confession],
   });
 

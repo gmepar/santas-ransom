@@ -4,11 +4,15 @@ import { getCounts, getRecentRedactedTurns } from "@/lib/store";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const [turns, counts] = await Promise.all([
+    getRecentRedactedTurns(5),
+    getCounts(),
+  ]);
   return NextResponse.json(
     {
       ok: true,
-      turns: getRecentRedactedTurns(5),
-      counts: getCounts(),
+      turns,
+      counts,
     },
     { status: 200 }
   );

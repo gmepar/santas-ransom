@@ -12,10 +12,12 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default function HomePage() {
-  const ransoms = listPublicRansoms();
-  const turns = getRecentRedactedTurns(5);
-  const counts = getCounts();
+export default async function HomePage() {
+  const [ransoms, turns, counts] = await Promise.all([
+    listPublicRansoms(),
+    getRecentRedactedTurns(5),
+    getCounts(),
+  ]);
 
   return (
     <HomeDesk

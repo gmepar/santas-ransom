@@ -15,15 +15,18 @@ export default async function RansomDossierPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const ransom = getPublicRansomById(id);
-  const counts = getCounts();
+  const [ransom, counts] = await Promise.all([
+    getPublicRansomById(id),
+    getCounts(),
+  ]);
   const linqNumber = getPublicLinqNumber();
 
   if (!ransom) {
+    const seededRansoms = (await listPublicRansoms()).slice(0, 3);
     return (
       <MissingDossierFallback
         id={id}
-        seededRansoms={listPublicRansoms().slice(0, 3)}
+        seededRansoms={seededRansoms}
         initialCounts={counts}
         linqNumber={linqNumber}
       />

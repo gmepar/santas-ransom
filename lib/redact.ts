@@ -11,6 +11,34 @@ const HASH_SALT =
   process.env.MS_INGEST_KEY ||
   "santas-ransom-v1-dev-salt";
 
+const GENERIC_FRIEND_LABELS = new Set([
+  "",
+  "a friend",
+  "your friend",
+  "friend",
+  "everyone",
+  "everybody",
+  "anyone",
+  "nobody",
+  "none",
+  "null",
+  "n/a",
+  "live witness",
+  "your witness",
+  "witness",
+]);
+
+export function isNamedFriend(name: string | null | undefined): boolean {
+  if (!name) return false;
+  const cleaned = name.trim().toLowerCase();
+  return cleaned.length >= 2 && !GENERIC_FRIEND_LABELS.has(cleaned);
+}
+
+export function normalizeFriendName(name: string | null | undefined): string {
+  if (!isNamedFriend(name)) return "a friend";
+  return name!.trim().slice(0, 40);
+}
+
 export function hashSenderId(rawSender: string, customSecret?: string): string {
   const normalized = rawSender.trim().toLowerCase() || "anonymous-web-tester";
   const secret = customSecret || HASH_SALT;

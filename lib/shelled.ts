@@ -1,3 +1,4 @@
+import { isNamedFriend } from "./redact";
 import type {
   DissTrack,
   HeatLevel,
@@ -107,7 +108,9 @@ export function buildFallbackBars(params: {
 }): string[] {
   const goalShort = params.goal.trim().replace(/\.$/, "");
   const confShort = params.confession.trim().replace(/\.$/, "");
-  const friend = params.friendName.trim() || "your friend";
+  const friend = isNamedFriend(params.friendName)
+    ? params.friendName.trim()
+    : "the group chat";
 
   return [
     `Clock hit zero on "${goalShort}", zero proof sitting in the thread,`,
@@ -154,7 +157,9 @@ export async function generateDissTrackWithShelled(params: {
     title: `COAL FOR "${slugTitle || "THE DEADLINE"}"`,
     bpm: 92,
     bars,
-    summaryLine: `Confession unsealed for ${params.friendName}. Diss tape live.`,
+    summaryLine: isNamedFriend(params.friendName)
+      ? `Confession unsealed for ${params.friendName}. Diss tape live.`
+      : "Confession unsealed publicly. Diss tape live.",
     engine: useLlm ? "shelled-ai" : "local-fallback",
   };
 }
@@ -170,6 +175,7 @@ export function buildNaughtyReceipt(params: {
   engine: "gemini-2.5-flash" | "shelled-ai" | "local-fallback";
 }): NaughtyReceipt {
   const num = params.ransomId.replace(/[^A-Z0-9]/gi, "").toUpperCase();
+  const named = isNamedFriend(params.friendName);
   return {
     receiptNo: `NP-${num}-${params.verdict === "NICE" ? "CLR" : "LEAK"}`,
     issuedAt: new Date().toISOString(),
@@ -180,8 +186,12 @@ export function buildNaughtyReceipt(params: {
       params.verdict === "NICE"
         ? "CONFESSION STAYED SEALED · NICE LIST"
         : params.witnessVerified
-        ? `EXPOSED DIRECTLY TO ${params.friendName.toUpperCase()} ON IMESSAGE`
-        : `EXPOSED PUBLICLY · READY TO SEND TO ${params.friendName.toUpperCase()}`,
+        ? named
+          ? `EXPOSED DIRECTLY TO ${params.friendName.toUpperCase()} ON IMESSAGE`
+          : "EXPOSED DIRECTLY TO LIVE WITNESS ON IMESSAGE"
+        : named
+        ? `EXPOSED PUBLICLY · READY TO SEND TO ${params.friendName.toUpperCase()}`
+        : "EXPOSED PUBLICLY · READY TO SHARE",
     santaNote: params.santaNote,
     engine: params.engine,
   };

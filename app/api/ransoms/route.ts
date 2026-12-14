@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isNamedFriend, normalizeFriendName } from "@/lib/redact";
 import {
   appendTurn,
   createRansom,
@@ -24,11 +25,15 @@ function normalizeHeat(val: unknown): HeatLevel {
 }
 
 export async function GET() {
+  const [ransoms, counts] = await Promise.all([
+    listPublicRansoms(),
+    getCounts(),
+  ]);
   return NextResponse.json(
     {
       ok: true,
-      ransoms: listPublicRansoms(),
-      counts: getCounts(),
+      ransoms,
+      counts,
     },
     { status: 200 }
   );
@@ -39,7 +44,9 @@ export async function POST(req: NextRequest) {
     const body = (await req.json()) as Record<string, unknown>;
     const goal = String(body.goal || "").trim();
     const confession = String(body.confession || "").trim();
-    const friendName = String(body.friendName || "Alex").trim();
+    const friendName = normalizeFriendName(
+      typeof body.friendName === "string" ? body.friendName : undefined
+    );
     const deadlineMinutes = normalizeDeadline(body.deadlineMinutes);
     const heatLevel = normalizeHeat(body.heatLevel);
     const confessionImageDataUrl =
@@ -62,7 +69,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const created = createRansom({
+    const created = await createRansom({
       goal,
       deadlineMinutes,
       heatLevel,
@@ -76,14 +83,14 @@ export async function POST(req: NextRequest) {
       channel: "web",
     });
 
-    appendTurn({
+    await appendTurn({
       channel: "web",
       senderHash: created.ransom.ownerHash,
-      inboundRaw: `SEAL ${goal} | ${deadlineMinutes}m | ${heatLevel} | Confession: ${confession} | Witness: ${friendName}`,
+      inboundRaw: `SEAL ${goal} | ${deadlineMinutes}m | ${heatLevel} | Confession: ${confession}${isNamedFriend(friendName) ? ` | Witness: ${friendName}` : ""}`,
       outboundRaw: `Case ${created.ransom.id} SEALED (${heatLevel}). Goal: "${goal}". Witness code: ${created.ransom.witnessCode}. Dossier: /ransom/${created.ransom.id}`,
       ransomId: created.ransom.id,
       action: "CREATE",
-      sensitiveNames: [friendName],
+      sensitiveNames: isNamedFriend(friendName) ? [friendName] : [],
       sensitiveSnippets: [confession],
     });
 

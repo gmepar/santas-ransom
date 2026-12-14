@@ -1,3 +1,4 @@
+import { isNamedFriend } from "./redact";
 import type {
   DeadlineMinutes,
   DissTrack,
@@ -83,7 +84,7 @@ export interface ParsedNaturalPact {
   deadlineMinutes: DeadlineMinutes;
   heatLevel: HeatLevel;
   confession: string;
-  friendName: string;
+  friendName: string | null;
   santaReply: string;
 }
 
@@ -116,7 +117,7 @@ export async function parseNaturalPactWithGemini(
     '  "deadlineMinutes": 1 | 15 | 60 (pick closest bucket: <=5m -> 1, 6..39m -> 15, >=40m -> 60),',
     '  "heatLevel": "MILD" | "SPICY" | "NUCLEAR" (rate confession severity),',
     '  "confession": string (exact secret they risked, or "" if they did not provide one),',
-    '  "friendName": string (friend name mentioned, or "Alex" if none),',
+    '  "friendName": string | null (ONLY set if the user explicitly named a specific person like "Maya" or "Sam"; otherwise return null. NEVER invent a name like "Alex" or use generic words like "everyone" or "friends"),',
     '  "santaReply": string (1-2 sharp, deadpan, witty sentences in Santa\'s voice; no emojis, no buzzwords)',
     "}",
     "",
@@ -129,6 +130,9 @@ export async function parseNaturalPactWithGemini(
   );
   if (!parsed || typeof parsed.isPact !== "boolean") return null;
 
+  const rawFriend =
+    typeof parsed.friendName === "string" ? parsed.friendName.trim() : "";
+
   return {
     isPact: parsed.isPact,
     goal: typeof parsed.goal === "string" ? parsed.goal.trim().slice(0, 120) : "",
@@ -138,10 +142,7 @@ export async function parseNaturalPactWithGemini(
       typeof parsed.confession === "string"
         ? parsed.confession.trim().slice(0, 280)
         : "",
-    friendName:
-      typeof parsed.friendName === "string" && parsed.friendName.trim()
-        ? parsed.friendName.trim().slice(0, 40)
-        : "Alex",
+    friendName: isNamedFriend(rawFriend) ? rawFriend.slice(0, 40) : null,
     santaReply:
       typeof parsed.santaReply === "string" ? parsed.santaReply.trim() : "",
   };
@@ -285,13 +286,18 @@ export async function generateDissTrackWithGemini(params: {
 }): Promise<DissTrack | null> {
   if (!getGeminiApiKey()) return null;
 
+  const namedFriend = isNamedFriend(params.friendName);
   const prompt = [
     "You are Santa and Rudolph the Reindeer dropping a ruthless, funny hip-hop diss track on someone who flaked on a social accountability deadline.",
     `Missed goal: "${params.goal}"`,
     `Heat level: ${params.heatLevel}`,
     `Unsealed confession: "${params.confession}"`,
-    `Witness friend: "${params.friendName}"`,
-    "Write a tight, genuinely funny 8-bar rap verse roasting the EXACT missed goal and the EXACT confession, with a shoutout to Rudolph on the beat and the friend witness.",
+    namedFriend
+      ? `Witness friend: "${params.friendName}"`
+      : "Witness friend: none named (roast them to their friends/group chat generally; do not invent a person's name)",
+    namedFriend
+      ? "Write a tight, genuinely funny 8-bar rap verse roasting the EXACT missed goal and the EXACT confession, with a shoutout to Rudolph on the beat and the friend witness."
+      : "Write a tight, genuinely funny 8-bar rap verse roasting the EXACT missed goal and the EXACT confession, with a shoutout to Rudolph on the beat and the group chat.",
     "Rules: strictly 6 to 8 punchy rhyming bars, dry clever humor, zero emojis, zero generic AI clichés, safe for a hackathon demo (roast the procrastination and confession, no slurs or hate).",
     'Return strict JSON: { "title": string (short uppercase track title), "bars": string[] }',
   ].join("\n");
@@ -324,7 +330,9 @@ export async function generateDissTrackWithGemini(params: {
         : `COAL FOR "${fallbackSlug || "THE DEADLINE"}"`,
     bpm: 92,
     bars,
-    summaryLine: `Confession unsealed for ${params.friendName}. Custom Gemini diss tape live.`,
+    summaryLine: namedFriend
+      ? `Confession unsealed for ${params.friendName}. Custom Gemini diss tape live.`
+      : "Confession unsealed publicly. Custom Gemini diss tape live.",
     engine: "gemini-2.5-flash",
   };
 }

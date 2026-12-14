@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { runBrain } from "@/lib/brain";
 import { sendLinqChatMessage, verifyLinqWebhookSignature } from "@/lib/linq";
-import { hasSeenWebhookEvent, markWebhookEventSeen } from "@/lib/store";
+import { claimWebhookEvent } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
@@ -95,16 +95,16 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Deduplicate retries using event_id
+  // Atomically deduplicate retries across Lambdas using Redis SET NX EX 3600
   const eventId = payload.event_id?.trim();
   if (eventId) {
-    if (hasSeenWebhookEvent(eventId)) {
+    const claimed = await claimWebhookEvent(eventId);
+    if (!claimed) {
       return NextResponse.json(
         { ok: true, duplicate: true, event_id: eventId },
         { status: 200 }
       );
     }
-    markWebhookEventSeen(eventId);
   }
 
   const chatId = data.chat?.id?.trim();
