@@ -26,12 +26,22 @@
 html,
 body {
   background-color: var(--paper);
+  background-image: radial-gradient(rgba(20, 20, 19, 0.045) 0.75px, transparent 0.75px);
+  background-size: 16px 16px;
   color: var(--ink);
 }
 
 .paper-sheet {
   background-color: var(--receipt);
   border: 1px solid #141413;
+  box-shadow: 3px 3px 0px rgba(20, 20, 19, 0.09);
+}
+
+.thermal-slip {
+  background-color: var(--receipt);
+  border: 1px solid #141413;
+  border-top: 3px double #141413;
+  border-bottom: 3px double #141413;
 }
 
 .receipt-divider {
@@ -48,6 +58,10 @@ body {
   border-style: double;
   padding: 0.15rem 0.55rem;
   line-height: 1.15;
+}
+
+.tabular-mono {
+  font-variant-numeric: tabular-nums;
 }
 
 .redacted-bar {

@@ -151,13 +151,8 @@ export function BrowserTester({
       >
         {lines.length === 0 ? (
           <div className="flex h-full flex-col justify-between text-[#57534E]">
-            <p>
-              [READY] Shared endpoint POST /api/brain active. Click &quot;Send
-              START in Tester&quot; or pick a shortcut below.
-            </p>
-            <p className="text-[11px]">
-              Flow: START -&gt; Goal/DEMO -&gt; PROOF or FAIL -&gt; Open Dossier.
-            </p>
+            <p>POST /api/brain live. Send START or pick a shortcut below.</p>
+            <p className="text-[11px]">START -&gt; DEMO -&gt; PROOF or FAIL</p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -242,7 +237,7 @@ export function BrowserTester({
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="START, DEMO, PROOF, FAIL, or Goal | 15m | 0.1 SOL..."
+          placeholder="START, DEMO, PROOF, FAIL, or Goal | 15m | 0.1 SOL"
           className="flex-1 border border-[#141413] bg-[#FAF8F3] px-3 py-2 font-mono text-xs outline-none focus:border-[#B81D13]"
         />
         <button

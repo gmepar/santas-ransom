@@ -202,7 +202,7 @@ export function DossierClient({ initialRansom }: DossierClientProps) {
             CLOCK REMAINING
           </p>
           <p
-            className={`mt-1 font-mono text-3xl font-bold tracking-wider ${
+            className={`tabular-mono mt-1 font-mono text-3xl font-bold tracking-wider ${
               ransom.status === "LEAKED"
                 ? "text-[#B81D13]"
                 : ransom.status === "CLEARED"
@@ -218,7 +218,7 @@ export function DossierClient({ initialRansom }: DossierClientProps) {
           <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#57534E]">
             STAKED ESCROW
           </p>
-          <p className="mt-1 font-mono text-3xl font-bold">
+          <p className="tabular-mono mt-1 font-mono text-3xl font-bold">
             {ransom.stakeSol} SOL
           </p>
           <p className="mt-0.5 font-mono text-[11px] text-[#57534E]">
@@ -298,9 +298,8 @@ export function DossierClient({ initialRansom }: DossierClientProps) {
                 FAIL FLOW · TRIGGER EXPIRATION
               </p>
               <p className="mt-2 font-mono text-xs leading-relaxed text-[#57534E]">
-                Skip the wait. Unseal the confession, slash {ransom.stakeSol}{" "}
-                SOL to {ransom.friendName}, dispatch the betrayal text, and drop
-                the diss track.
+                Skip the clock. Unseal confession, slash {ransom.stakeSol} SOL
+                to {ransom.friendName}, drop diss track.
               </p>
             </div>
             <button

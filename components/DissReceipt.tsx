@@ -331,7 +331,7 @@ export function DissReceipt({
       )}
 
       {receipt && (
-        <section className="paper-sheet p-5 font-mono text-xs">
+        <section className="thermal-slip p-5 font-mono text-xs">
           <div className="flex items-start justify-between gap-2 border-b border-dashed border-[#8A8275] pb-3">
             <div>
               <p className="text-[10px] uppercase tracking-[0.16em] text-[#57534E]">

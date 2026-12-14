@@ -90,7 +90,7 @@ export function HomeDesk({
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border border-[#141413] bg-[#FAF8F3] px-3.5 py-2 font-mono text-xs">
+          <div className="tabular-mono flex flex-wrap items-center gap-x-5 gap-y-2 border border-[#141413] bg-[#FAF8F3] px-3.5 py-2 font-mono text-xs">
             <div>
               <span className="text-[#57534E]">UNIQUE SENDERS </span>
               <strong className="text-sm">{counts.uniqueSenders}</strong>
