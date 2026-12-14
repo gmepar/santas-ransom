@@ -12,7 +12,6 @@ import {
 
 interface SoundboardStripProps {
   variant?: "grid" | "inline";
-  dark?: boolean;
 }
 
 export function SoundboardStrip({ variant = "inline" }: SoundboardStripProps) {

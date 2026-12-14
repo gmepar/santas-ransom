@@ -40,20 +40,20 @@ export function LockEscrowModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#070402]/85 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="lock-escrow-title"
     >
-      <div className="pixel-card w-full max-w-md overflow-hidden">
-        <div className="flex items-center justify-between border-b-[3px] border-black bg-[#162621] px-5 py-3.5 text-[#FAF5E8]">
+      <div className="noir-card w-full max-w-md overflow-hidden">
+        <div className="flex items-center justify-between border-b-2 border-[#8C6239] bg-[#261912] px-5 py-3.5">
           <div>
-            <p className="font-pixel text-[10px] uppercase tracking-wider text-[#F2B705]">
+            <p className="font-pixel text-[10px] uppercase tracking-wider text-[#F5B841]">
               ESCROW VAULT · DEVNET DEMO
             </p>
             <h2
               id="lock-escrow-title"
-              className="tabular-mono mt-0.5 font-pixel text-xl font-bold"
+              className="tabular-mono mt-0.5 font-pixel text-xl font-bold text-[#F7EAD7]"
             >
               LOCK {intent.amountSol} SOL
             </h2>
@@ -62,49 +62,51 @@ export function LockEscrowModal({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="pixel-btn bg-[#0B1411] px-2.5 py-1 font-pixel text-[10px] uppercase text-[#FAF5E8]"
+            className="pixel-btn bg-[#100906] px-2.5 py-1 font-pixel text-[10px] uppercase text-[#F7EAD7]"
           >
             X
           </button>
         </div>
 
         <div className="p-5">
-          <div className="flex flex-col items-center border-2 border-black bg-white p-4 shadow-[3px_3px_0_#000]">
+          <div className="noir-parchment flex flex-col items-center p-4">
             <div
               className="h-[184px] w-[184px]"
               dangerouslySetInnerHTML={{ __html: intent.qrSvg }}
             />
-            <p className="mt-2 font-pixel text-[10px] uppercase text-[#4A5550]">
+            <p className="mt-2 font-pixel text-[9px] uppercase text-[#6B503B]">
               SOLANA PAY QR · SCAN OR SIMULATE
             </p>
           </div>
 
-          <dl className="mt-4 space-y-1.5 border-y-2 border-dashed border-black/30 py-3 text-xs">
+          <dl className="mt-4 space-y-1.5 border-y border-dashed border-[#8C6239]/60 py-3 text-xs">
             <div className="flex justify-between gap-4">
-              <dt className="font-pixel text-[10px] uppercase text-[#4A5550]">
+              <dt className="font-pixel text-[9px] uppercase text-[#B8A38C]">
                 Goal
               </dt>
-              <dd className="truncate text-right font-semibold">{goal}</dd>
+              <dd className="truncate text-right font-semibold text-[#F7EAD7]">
+                {goal}
+              </dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="font-pixel text-[10px] uppercase text-[#4A5550]">
+              <dt className="font-pixel text-[9px] uppercase text-[#B8A38C]">
                 Timer
               </dt>
-              <dd className="tabular-mono font-semibold">
+              <dd className="tabular-mono font-semibold text-[#F5B841]">
                 {deadlineMinutes} min
               </dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="font-pixel text-[10px] uppercase text-[#4A5550]">
-                Friend
+              <dt className="font-pixel text-[9px] uppercase text-[#B8A38C]">
+                Beneficiary
               </dt>
-              <dd className="font-semibold">{friendName}</dd>
+              <dd className="font-semibold text-[#F7EAD7]">{friendName}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="font-pixel text-[10px] uppercase text-[#4A5550]">
+              <dt className="font-pixel text-[9px] uppercase text-[#B8A38C]">
                 Vault
               </dt>
-              <dd className="tabular-mono text-[11px] text-[#4A5550]">
+              <dd className="tabular-mono text-[11px] text-[#B8A38C]">
                 {intent.escrowPubkey.slice(0, 8)}...
                 {intent.escrowPubkey.slice(-6)}
               </dd>
@@ -112,7 +114,7 @@ export function LockEscrowModal({
           </dl>
 
           {error && (
-            <p className="mt-3 border-2 border-black bg-[#D9383A]/15 px-3 py-2 text-xs font-bold text-[#D9383A]">
+            <p className="mt-3 border-2 border-[#D9383A] bg-[#D9383A]/15 px-3 py-2 text-xs font-bold text-[#F7EAD7]">
               {error}
             </p>
           )}
@@ -122,15 +124,15 @@ export function LockEscrowModal({
               type="button"
               onClick={onConfirmDemo}
               disabled={submitting}
-              className="pixel-btn w-full bg-[#D9383A] px-4 py-3 font-pixel text-xs font-bold uppercase tracking-wider text-[#FAF5E8]"
+              className="pixel-btn w-full bg-[#D9383A] px-4 py-3 font-pixel text-xs font-bold uppercase tracking-wider text-[#F7EAD7] hover:bg-[#E8484A]"
             >
-              {submitting ? "Locking Vault..." : "Simulate Lock (Demo)"}
+              {submitting ? "Sealing Vault..." : "SIMULATE LOCK (DEMO)"}
             </button>
 
             <button
               type="button"
               onClick={handleCopy}
-              className="pixel-btn w-full bg-[#EFE7D4] px-4 py-2 font-pixel text-[10px] font-bold uppercase text-[#0B0F0E]"
+              className="pixel-btn w-full bg-[#261912] px-4 py-2 font-pixel text-[10px] font-bold uppercase text-[#F5B841] hover:bg-[#38251B]"
             >
               {copied ? "Solana Pay Link Copied" : "Copy Solana Pay URI"}
             </button>

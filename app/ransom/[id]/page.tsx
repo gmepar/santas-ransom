@@ -1,6 +1,10 @@
 import { DossierClient } from "@/components/DossierClient";
 import { MissingDossierFallback } from "@/components/MissingDossierFallback";
-import { getPublicRansomById, listPublicRansoms } from "@/lib/store";
+import {
+  getCounts,
+  getPublicRansomById,
+  listPublicRansoms,
+} from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
@@ -11,15 +15,17 @@ export default async function RansomDossierPage({
 }) {
   const { id } = await params;
   const ransom = getPublicRansomById(id);
+  const counts = getCounts();
 
   if (!ransom) {
     return (
       <MissingDossierFallback
         id={id}
         seededRansoms={listPublicRansoms().slice(0, 3)}
+        initialCounts={counts}
       />
     );
   }
 
-  return <DossierClient initialRansom={ransom} />;
+  return <DossierClient initialRansom={ransom} initialCounts={counts} />;
 }

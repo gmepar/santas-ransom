@@ -12,9 +12,9 @@ interface DissReceiptProps {
 
 /**
  * Isolated Shelled AI Power-Up presentation module:
- * Renders the retro cassette Santa Diss Track player (Web Audio 92 BPM beat +
+ * Renders Rudolph's retro walnut-brass cassette Diss Track player (Web Audio 92 BPM beat +
  * Web Speech vocals, or remote Shelled audioUrl when configured) and the
- * downloadable thermal Naughty/Nice receipt slip.
+ * downloadable parchment thermal Naughty/Nice receipt slip.
  */
 export function DissReceipt({
   ransomId,
@@ -249,45 +249,43 @@ export function DissReceipt({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {dissTrack && (
-        <section className="pixel-panel p-5">
-          {/* Retro Cassette Label Header */}
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-black pb-3">
+        <section className="noir-card p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#8C6239]/50 pb-3">
             <div className="flex items-center gap-3">
-              {/* Mini pixel cassette icon */}
               <svg
                 width="44"
                 height="28"
                 viewBox="0 0 22 14"
                 shapeRendering="crispEdges"
-                className="shrink-0 border-2 border-black bg-[#FAF5E8]"
+                className="shrink-0 border-2 border-[#D9A05B] bg-[#F7EAD7]"
                 aria-hidden="true"
               >
                 <rect x="1" y="1" width="20" height="3" fill="#D9383A" />
-                <rect x="3" y="5" width="16" height="5" fill="#162621" />
+                <rect x="3" y="5" width="16" height="5" fill="#1E140E" />
                 <rect
                   x="5"
                   y="6"
                   width="3"
                   height="3"
-                  fill={playing ? "#F2B705" : "#FAF5E8"}
+                  fill={playing ? "#F5B841" : "#F7EAD7"}
                 />
                 <rect
                   x="14"
                   y="6"
                   width="3"
                   height="3"
-                  fill={playing ? "#2EC4B6" : "#FAF5E8"}
+                  fill={playing ? "#4CD4A9" : "#F7EAD7"}
                 />
-                <rect x="9" y="7" width="4" height="1" fill="#9FB3A9" />
-                <rect x="5" y="11" width="12" height="2" fill="#0B0F0E" />
+                <rect x="9" y="7" width="4" height="1" fill="#D9A05B" />
+                <rect x="5" y="11" width="12" height="2" fill="#130C08" />
               </svg>
               <div>
-                <p className="font-pixel text-[10px] uppercase text-[#F2B705]">
-                  DISS TAPE · {dissTrack.bpm} BPM
+                <p className="font-pixel text-[10px] uppercase text-[#F5B841]">
+                  RUDOLPH&apos;S DISS TAPE · {dissTrack.bpm} BPM
                 </p>
-                <h2 className="mt-0.5 font-pixel text-sm font-bold text-[#FAF5E8] sm:text-base">
+                <h2 className="mt-0.5 font-pixel text-sm font-bold text-[#F7EAD7] sm:text-base">
                   {dissTrack.title}
                 </h2>
               </div>
@@ -298,7 +296,7 @@ export function DissReceipt({
                 type="button"
                 onClick={() => setBeatOnly((v) => !v)}
                 disabled={playing}
-                className="pixel-btn bg-[#0B1411] px-2.5 py-1.5 font-pixel text-[9px] uppercase text-[#9FB3A9] hover:text-[#FAF5E8]"
+                className="pixel-btn bg-[#261912] px-2.5 py-1.5 font-pixel text-[9px] uppercase text-[#B8A38C] hover:text-[#F7EAD7]"
               >
                 {beatOnly ? "Beat Only" : "Beat + Voice"}
               </button>
@@ -307,7 +305,7 @@ export function DissReceipt({
                 <button
                   type="button"
                   onClick={stopPlayback}
-                  className="pixel-btn bg-[#F2B705] px-3 py-1.5 font-pixel text-[10px] font-bold uppercase text-[#0B0F0E]"
+                  className="pixel-btn bg-[#F5B841] px-3 py-1.5 font-pixel text-[10px] font-bold uppercase text-[#130C08]"
                 >
                   Stop Tape
                 </button>
@@ -315,7 +313,7 @@ export function DissReceipt({
                 <button
                   type="button"
                   onClick={startPlayback}
-                  className="pixel-btn bg-[#D9383A] px-3 py-1.5 font-pixel text-[10px] font-bold uppercase text-[#FAF5E8]"
+                  className="pixel-btn bg-[#D9383A] px-3 py-1.5 font-pixel text-[10px] font-bold uppercase text-[#F7EAD7]"
                 >
                   Play Diss Track
                 </button>
@@ -324,16 +322,16 @@ export function DissReceipt({
           </div>
 
           {dissTrack.audioUrl && (
-            <div className="mt-3 border-2 border-black bg-[#FAF5E8] p-2">
+            <div className="mt-3 border-2 border-[#8C6239] bg-[#F7EAD7] p-2">
               <audio controls src={dissTrack.audioUrl} className="w-full" />
             </div>
           )}
 
           {audioError && (
-            <p className="mt-2 text-xs font-bold text-[#F2B705]">{audioError}</p>
+            <p className="mt-2 text-xs font-bold text-[#F5B841]">{audioError}</p>
           )}
 
-          <ol className="pixel-inset mt-4 space-y-1.5 p-3 text-xs leading-relaxed">
+          <ol className="noir-inset mt-3.5 space-y-1.5 p-3 text-xs leading-relaxed">
             {dissTrack.bars.map((bar, idx) => {
               const isCurrent = playing && activeBar === idx;
               return (
@@ -341,11 +339,11 @@ export function DissReceipt({
                   key={idx}
                   className={`flex gap-3 border-l-4 px-2.5 py-1.5 transition-colors ${
                     isCurrent
-                      ? "border-[#F2B705] bg-[#D9383A] font-bold text-[#FAF5E8]"
-                      : "border-[#2EC4B6]/40 text-[#FAF5E8]/90"
+                      ? "border-[#F5B841] bg-[#D9383A] font-bold text-[#F7EAD7]"
+                      : "border-[#8C6239]/50 text-[#F7EAD7]/90"
                   }`}
                 >
-                  <span className="tabular-mono shrink-0 font-pixel text-[10px] text-[#F2B705]">
+                  <span className="tabular-mono shrink-0 font-pixel text-[10px] text-[#F5B841]">
                     {String(idx + 1).padStart(2, "0")}
                   </span>
                   <span>{bar}</span>
@@ -358,20 +356,20 @@ export function DissReceipt({
 
       {receipt && (
         <section className="thermal-slip p-5 text-xs">
-          <div className="flex items-start justify-between gap-2 border-b-2 border-dashed border-black pb-3">
+          <div className="flex items-start justify-between gap-2 border-b-2 border-dashed border-[#8C6239] pb-3">
             <div>
-              <p className="font-pixel text-[10px] uppercase text-[#4A5550]">
+              <p className="font-pixel text-[10px] uppercase text-[#6B503B]">
                 NORTH POLE RECEIPT
               </p>
-              <p className="tabular-mono mt-0.5 text-sm font-bold text-[#0B0F0E]">
+              <p className="tabular-mono mt-0.5 text-sm font-bold text-[#1A100A]">
                 {receipt.receiptNo}
               </p>
             </div>
             <span
-              className={`border-2 border-black px-2 py-0.5 font-pixel text-[10px] font-bold uppercase ${
+              className={`border-2 border-[#070402] px-2 py-0.5 font-pixel text-[10px] font-bold uppercase ${
                 receipt.verdict === "NICE"
-                  ? "bg-[#2EC4B6] text-[#0B0F0E]"
-                  : "bg-[#D9383A] text-[#FAF5E8]"
+                  ? "bg-[#4CD4A9] text-[#130C08]"
+                  : "bg-[#D9383A] text-[#F7EAD7]"
               }`}
             >
               {receipt.verdict} LIST
@@ -380,36 +378,36 @@ export function DissReceipt({
 
           <dl className="mt-3 space-y-1.5">
             <div className="flex justify-between gap-4">
-              <dt className="text-[#4A5550]">CASE</dt>
+              <dt className="text-[#6B503B]">CASE</dt>
               <dd className="font-bold">{ransomId}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-[#4A5550]">STAKE</dt>
+              <dt className="text-[#6B503B]">STAKE</dt>
               <dd className="tabular-mono font-bold">{receipt.stakeSol} SOL</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-[#4A5550]">RESULT</dt>
+              <dt className="text-[#6B503B]">RESULT</dt>
               <dd className="text-right font-bold">{receipt.settlementLine}</dd>
             </div>
           </dl>
 
-          <p className="mt-3 border-t-2 border-dashed border-black/40 pt-3 leading-relaxed text-[#4A5550]">
+          <p className="mt-3 border-t-2 border-dashed border-[#8C6239]/50 pt-3 leading-relaxed text-[#523B29]">
             {receipt.santaNote}
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t-2 border-black pt-3">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t-2 border-[#8C6239] pt-3">
             <a
               href={solana.explorerUrl}
               target="_blank"
               rel="noreferrer"
-              className="tabular-mono font-bold text-[#0B0F0E] underline underline-offset-4 hover:text-[#D9383A]"
+              className="tabular-mono font-bold text-[#1A100A] underline underline-offset-4 hover:text-[#D9383A]"
             >
               TX {solana.txSignature.slice(0, 12)}... (Devnet)
             </a>
             <button
               type="button"
               onClick={handleDownloadReceipt}
-              className="pixel-btn bg-[#F2B705] px-3 py-1.5 font-pixel text-[10px] font-bold uppercase text-[#0B0F0E]"
+              className="pixel-btn bg-[#F5B841] px-3 py-1.5 font-pixel text-[10px] font-bold uppercase text-[#130C08]"
             >
               Download Receipt (.txt)
             </button>
