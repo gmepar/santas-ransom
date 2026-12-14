@@ -109,6 +109,36 @@ function parsePactFallback(text: string): {
 
   const deadlineMinutes = parseDeadlineMinutes(trimmed);
   const heatLevel = parseHeatLevel(trimmed);
+
+  // Split natural-language "goal ... if I fail / otherwise ... confession" when Gemini is unavailable
+  const naturalSplit = trimmed.match(
+    /^(.+?)[,.;:\s]+\b(?:if\s+i\s+(?:fail|flake|miss|don'?t)|id\s+i\s+fail|otherwise|or\s+else)\b[,:\s]+(.+)$/i
+  );
+  if (naturalSplit) {
+    const rawGoal = naturalSplit[1]
+      .replace(/^(?:i\s+will|i'll|im\s+going\s+to|i'm\s+going\s+to|lock|pact|goal|deal)\s*[:=-]?\s*/i, "")
+      .slice(0, 120)
+      .trim();
+    const rawTail = naturalSplit[2].trim();
+    const tellMatch = rawTail.match(
+      /^(?:tell|text|expose(?:\s+to)?|leak(?:\s+to)?)\s+([A-Za-z][A-Za-z0-9_-]{1,24})\s+(?:that\s+)?(.+)$/i
+    );
+    const maybeFriend = tellMatch?.[1] || null;
+    const extractedConfession = (tellMatch?.[2] || rawTail)
+      .replace(/^(?:that\s+)/i, "")
+      .slice(0, 280)
+      .trim();
+
+    return {
+      goal: rawGoal || DEMO_PRESET.goal,
+      deadlineMinutes,
+      heatLevel,
+      confession: extractedConfession || DEMO_PRESET.confession,
+      friendName:
+        maybeFriend && isNamedFriend(maybeFriend) ? maybeFriend : null,
+    };
+  }
+
   const goalClean = trimmed
     .replace(/^(lock|pact|goal|deal)\s*[:=-]?\s*/i, "")
     .slice(0, 120)

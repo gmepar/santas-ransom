@@ -35,7 +35,12 @@ export async function GET() {
       ransoms,
       counts,
     },
-    { status: 200 }
+    {
+      status: 200,
+      headers: {
+        "Cache-Control": "no-store, max-age=0",
+      },
+    }
   );
 }
 

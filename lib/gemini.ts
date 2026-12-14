@@ -52,7 +52,13 @@ async function callGeminiJson<T>(
       signal: AbortSignal.timeout(timeoutMs),
     });
 
-    if (!res.ok) return null;
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => "");
+      console.error(
+        `[santas-ransom:gemini] HTTP ${res.status}: ${errBody.slice(0, 220)}`
+      );
+      return null;
+    }
 
     const payload = (await res.json()) as {
       candidates?: Array<{
@@ -64,7 +70,10 @@ async function callGeminiJson<T>(
       .join("")
       .trim();
 
-    if (!rawText) return null;
+    if (!rawText) {
+      console.error("[santas-ransom:gemini] Empty candidate text returned");
+      return null;
+    }
 
     const cleaned = rawText
       .replace(/^```json\s*/i, "")
@@ -73,7 +82,9 @@ async function callGeminiJson<T>(
       .trim();
 
     return JSON.parse(cleaned) as T;
-  } catch {
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error(`[santas-ransom:gemini] Request failed: ${msg}`);
     return null;
   }
 }

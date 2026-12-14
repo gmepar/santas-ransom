@@ -75,6 +75,33 @@ interface RedisConfig {
   token: string;
 }
 
+export interface RedisErrorInfo {
+  command: string;
+  status?: number;
+  message: string;
+  at: string;
+}
+
+const REDIS_TIMEOUT_MS = 6000;
+let lastRedisError: RedisErrorInfo | null = null;
+
+function recordRedisError(
+  command: string,
+  message: string,
+  status?: number
+): void {
+  const cleanMsg = message.trim().slice(0, 240) || "Unknown Redis error";
+  lastRedisError = {
+    command,
+    status,
+    message: cleanMsg,
+    at: new Date().toISOString(),
+  };
+  console.error(
+    `[santas-ransom:redis] ${command} failed${status ? ` (HTTP ${status})` : ""}: ${cleanMsg}`
+  );
+}
+
 function getRedisConfig(): RedisConfig | null {
   const url = (
     process.env.UPSTASH_REDIS_REST_URL ||
@@ -96,62 +123,142 @@ export function getStorageBackend(): "redis" | "tmp" {
   return getRedisConfig() ? "redis" : "tmp";
 }
 
+export function getLastRedisError(): RedisErrorInfo | null {
+  return lastRedisError;
+}
+
+async function fetchWithSingleRetry(
+  url: string,
+  init: RequestInit,
+  opLabel: string
+): Promise<Response> {
+  try {
+    return await fetch(url, {
+      ...init,
+      cache: "no-store",
+      signal: AbortSignal.timeout(REDIS_TIMEOUT_MS),
+    });
+  } catch (firstErr) {
+    const msg =
+      firstErr instanceof Error ? firstErr.message : String(firstErr);
+    console.error(
+      `[santas-ransom:redis] ${opLabel} network attempt 1 failed (${msg}), retrying once...`
+    );
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    return await fetch(url, {
+      ...init,
+      cache: "no-store",
+      signal: AbortSignal.timeout(REDIS_TIMEOUT_MS),
+    });
+  }
+}
+
 async function redisCommand<T = unknown>(
   command: Array<string | number>
-): Promise<{ ok: true; result: T } | { ok: false }> {
+): Promise<{ ok: true; result: T } | { ok: false; error?: string }> {
   const cfg = getRedisConfig();
-  if (!cfg) return { ok: false };
+  if (!cfg) return { ok: false, error: "redis-not-configured" };
+  const opName = String(command[0] || "CMD").toUpperCase();
 
   try {
-    const res = await fetch(cfg.url, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${cfg.token}`,
-        "Content-Type": "application/json",
+    const res = await fetchWithSingleRetry(
+      cfg.url,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${cfg.token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(command),
       },
-      body: JSON.stringify(command.map((part) => String(part))),
-      cache: "no-store",
-      signal: AbortSignal.timeout(4000),
-    });
-    if (!res.ok) return { ok: false };
+      opName
+    );
+    if (!res.ok) {
+      const bodyText = await res.text().catch(() => "");
+      recordRedisError(opName, bodyText || res.statusText, res.status);
+      return { ok: false, error: `HTTP ${res.status}` };
+    }
     const data = (await res.json()) as { result?: T; error?: string };
-    if (data.error) return { ok: false };
+    if (data.error) {
+      recordRedisError(opName, data.error, res.status);
+      return { ok: false, error: data.error };
+    }
     return { ok: true, result: data.result as T };
-  } catch {
-    return { ok: false };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    recordRedisError(opName, msg);
+    return { ok: false, error: msg };
   }
 }
 
 async function redisPipeline(
   commands: Array<Array<string | number>>
-): Promise<{ ok: true; results: unknown[] } | { ok: false }> {
+): Promise<{ ok: true; results: unknown[] } | { ok: false; error?: string }> {
   const cfg = getRedisConfig();
-  if (!cfg) return { ok: false };
+  if (!cfg) return { ok: false, error: "redis-not-configured" };
+  const opLabel = `PIPELINE(${commands.map((c) => String(c[0] || "")).join(",")})`;
 
   try {
-    const res = await fetch(`${cfg.url}/pipeline`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${cfg.token}`,
-        "Content-Type": "application/json",
+    const res = await fetchWithSingleRetry(
+      `${cfg.url}/pipeline`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${cfg.token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(commands),
       },
-      body: JSON.stringify(
-        commands.map((cmd) => cmd.map((part) => String(part)))
-      ),
-      cache: "no-store",
-      signal: AbortSignal.timeout(4000),
-    });
-    if (!res.ok) return { ok: false };
+      opLabel
+    );
+    if (!res.ok) {
+      const bodyText = await res.text().catch(() => "");
+      recordRedisError(opLabel, bodyText || res.statusText, res.status);
+      return { ok: false, error: `HTTP ${res.status}` };
+    }
     const items = (await res.json()) as Array<{
       result?: unknown;
       error?: string;
     }>;
-    if (!Array.isArray(items)) return { ok: false };
-    if (items.some((item) => Boolean(item?.error))) return { ok: false };
+    if (!Array.isArray(items)) {
+      recordRedisError(opLabel, "Expected JSON array from /pipeline");
+      return { ok: false, error: "invalid-pipeline-response" };
+    }
+    const failedIdx = items.findIndex((item) => Boolean(item?.error));
+    if (failedIdx >= 0) {
+      const errMsg = `cmd[${failedIdx}] ${String(commands[failedIdx]?.[0] || "")}: ${items[failedIdx]?.error}`;
+      recordRedisError(opLabel, errMsg, res.status);
+      return { ok: false, error: errMsg };
+    }
     return { ok: true, results: items.map((item) => item?.result) };
-  } catch {
-    return { ok: false };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    recordRedisError(opLabel, msg);
+    return { ok: false, error: msg };
   }
+}
+
+export async function pingRedis(): Promise<{
+  configured: boolean;
+  healthy: boolean;
+  ping: string | null;
+  lastError: RedisErrorInfo | null;
+}> {
+  if (!getRedisConfig()) {
+    return {
+      configured: false,
+      healthy: false,
+      ping: null,
+      lastError: lastRedisError,
+    };
+  }
+  const res = await redisCommand<string>(["PING"]);
+  return {
+    configured: true,
+    healthy: res.ok && String(res.result || "").toUpperCase() === "PONG",
+    ping: res.ok ? String(res.result || "") : null,
+    lastError: lastRedisError,
+  };
 }
 
 function serializeCaseForRedis(ransom: RansomCase): string {
@@ -187,9 +294,17 @@ function serializeCaseForRedis(ransom: RansomCase): string {
 }
 
 function parseJsonSafe<T>(raw: unknown): T | null {
+  if (raw && typeof raw === "object") {
+    return raw as T;
+  }
   if (typeof raw !== "string" || !raw.trim()) return null;
   try {
-    return JSON.parse(raw) as T;
+    const first = JSON.parse(raw) as unknown;
+    // Guard against accidentally double-encoded JSON strings
+    if (typeof first === "string" && first.trim().startsWith("{")) {
+      return JSON.parse(first) as T;
+    }
+    return first as T;
   } catch {
     return null;
   }
@@ -776,10 +891,23 @@ export async function listPublicRansoms(): Promise<PublicRansomCase[]> {
   return state.ransoms.map(toPublicRansom);
 }
 
+function normalizeCaseId(rawId: string): string {
+  let decoded = rawId;
+  try {
+    decoded = decodeURIComponent(rawId);
+  } catch {
+    // Keep raw string if malformed URI sequence
+  }
+  return decoded
+    .trim()
+    .replace(/[^A-Za-z0-9-]+$/g, "")
+    .toUpperCase();
+}
+
 export async function getRansomById(
   id: string
 ): Promise<RansomCase | undefined> {
-  const target = id.trim().toUpperCase();
+  const target = normalizeCaseId(id);
   if (!target) return undefined;
 
   if (getRedisConfig()) {
