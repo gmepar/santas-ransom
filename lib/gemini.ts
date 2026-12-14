@@ -1,21 +1,37 @@
 import { isNamedFriend } from "./redact";
 import type {
+  AiEngine,
   DeadlineMinutes,
   DissTrack,
   HeatLevel,
   ProofCheckResult,
 } from "./types";
 
-const GEMINI_MODEL = "gemini-2.5-flash";
-const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+
+function getGeminiModel(): string {
+  const configured = process.env.GEMINI_MODEL?.trim();
+  return configured || DEFAULT_GEMINI_MODEL;
+}
+
+function getGeminiEngineTag(): AiEngine {
+  const model = getGeminiModel();
+  return model.startsWith("gemini-")
+    ? (model as `gemini-${string}`)
+    : "gemini-3.5-flash-lite";
+}
+
+function getGeminiEndpoint(model: string): string {
+  return `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+}
 
 interface GeminiTextPart {
   text: string;
 }
 
 interface GeminiInlineDataPart {
-  inline_data: {
-    mime_type: string;
+  inlineData: {
+    mimeType: string;
     data: string;
   };
 }
@@ -27,15 +43,38 @@ function getGeminiApiKey(): string | null {
   return key || null;
 }
 
+function buildGenerationConfig(
+  model: string,
+  includeThinkingConfig: boolean
+): Record<string, unknown> {
+  const config: Record<string, unknown> = {
+    temperature: 0.7,
+    responseMimeType: "application/json",
+  };
+
+  if (includeThinkingConfig) {
+    if (model.startsWith("gemini-2.5")) {
+      config.thinkingConfig = { thinkingBudget: 0 };
+    } else if (model.startsWith("gemini-3")) {
+      config.thinkingConfig = { thinkingLevel: "minimal" };
+    }
+  }
+
+  return config;
+}
+
 async function callGeminiJson<T>(
   parts: GeminiPart[],
-  timeoutMs = 5500
+  timeoutMs = 6500
 ): Promise<T | null> {
   const apiKey = getGeminiApiKey();
   if (!apiKey) return null;
 
-  try {
-    const res = await fetch(GEMINI_ENDPOINT, {
+  const model = getGeminiModel();
+  const endpoint = getGeminiEndpoint(model);
+
+  const sendAttempt = async (includeThinkingConfig: boolean) => {
+    return fetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -43,35 +82,57 @@ async function callGeminiJson<T>(
       },
       body: JSON.stringify({
         contents: [{ role: "user", parts }],
-        generationConfig: {
-          temperature: 0.7,
-          responseMimeType: "application/json",
-          thinkingConfig: { thinkingBudget: 0 },
-        },
+        generationConfig: buildGenerationConfig(model, includeThinkingConfig),
       }),
+      cache: "no-store",
       signal: AbortSignal.timeout(timeoutMs),
     });
+  };
+
+  try {
+    let res = await sendAttempt(true);
+
+    // If a model variant rejects thinkingConfig with HTTP 400, retry once without it
+    if (res.status === 400) {
+      const errBody = await res.text().catch(() => "");
+      if (/thinking/i.test(errBody)) {
+        console.error(
+          `[santas-ransom:gemini] ${model} rejected thinkingConfig (HTTP 400), retrying without thinkingConfig`
+        );
+        res = await sendAttempt(false);
+      } else {
+        console.error(
+          `[santas-ransom:gemini] ${model} HTTP 400: ${errBody.slice(0, 260)}`
+        );
+        return null;
+      }
+    }
 
     if (!res.ok) {
       const errBody = await res.text().catch(() => "");
       console.error(
-        `[santas-ransom:gemini] HTTP ${res.status}: ${errBody.slice(0, 220)}`
+        `[santas-ransom:gemini] ${model} HTTP ${res.status}: ${errBody.slice(0, 260)}`
       );
       return null;
     }
 
     const payload = (await res.json()) as {
       candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
+        content?: {
+          parts?: Array<{ text?: string; thought?: boolean }>;
+        };
       }>;
     };
     const rawText = payload.candidates?.[0]?.content?.parts
-      ?.map((p) => p.text || "")
+      ?.filter((p) => !p.thought && typeof p.text === "string")
+      .map((p) => p.text || "")
       .join("")
       .trim();
 
     if (!rawText) {
-      console.error("[santas-ransom:gemini] Empty candidate text returned");
+      console.error(
+        `[santas-ransom:gemini] ${model} returned empty candidate text`
+      );
       return null;
     }
 
@@ -84,7 +145,7 @@ async function callGeminiJson<T>(
     return JSON.parse(cleaned) as T;
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    console.error(`[santas-ransom:gemini] Request failed: ${msg}`);
+    console.error(`[santas-ransom:gemini] ${model} request failed: ${msg}`);
     return null;
   }
 }
@@ -256,14 +317,14 @@ export async function verifyPhotoProofWithGemini(params: {
   }>(
     [
       {
-        inline_data: {
-          mime_type: imageData.mimeType,
+        inlineData: {
+          mimeType: imageData.mimeType,
           data: imageData.base64,
         },
       },
       { text: prompt },
     ],
-    6500
+    7500
   );
 
   if (!result || typeof result.passed !== "boolean") return null;
@@ -284,7 +345,7 @@ export async function verifyPhotoProofWithGemini(params: {
     verdict: result.passed ? "CLEARED" : "REJECTED",
     observed,
     santaReply,
-    engine: "gemini-2.5-flash",
+    engine: getGeminiEngineTag(),
     checkedAt: new Date().toISOString(),
   };
 }
@@ -344,6 +405,6 @@ export async function generateDissTrackWithGemini(params: {
     summaryLine: namedFriend
       ? `Confession unsealed for ${params.friendName}. Custom Gemini diss tape live.`
       : "Confession unsealed publicly. Custom Gemini diss tape live.",
-    engine: "gemini-2.5-flash",
+    engine: getGeminiEngineTag(),
   };
 }

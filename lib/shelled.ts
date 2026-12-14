@@ -1,5 +1,6 @@
 import { isNamedFriend } from "./redact";
 import type {
+  AiEngine,
   DissTrack,
   HeatLevel,
   NaughtyReceipt,
@@ -172,7 +173,7 @@ export function buildNaughtyReceipt(params: {
   friendName: string;
   witnessVerified: boolean;
   santaNote: string;
-  engine: "gemini-2.5-flash" | "shelled-ai" | "local-fallback";
+  engine: AiEngine;
 }): NaughtyReceipt {
   const num = params.ransomId.replace(/[^A-Z0-9]/gi, "").toUpperCase();
   const named = isNamedFriend(params.friendName);

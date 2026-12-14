@@ -50,11 +50,18 @@ export async function POST(req: NextRequest) {
     );
 
     if (!res.ok) {
+      const errBody = await res.text().catch(() => "");
+      console.error(
+        `[santas-ransom:elevenlabs] HTTP ${res.status} (voice=${voiceId}): ${errBody.slice(0, 260)}`
+      );
       return NextResponse.json({ fallback: true }, { status: 200 });
     }
 
     const audioBytes = await res.arrayBuffer();
     if (audioBytes.byteLength === 0) {
+      console.error(
+        `[santas-ransom:elevenlabs] Empty audio payload returned (voice=${voiceId})`
+      );
       return NextResponse.json({ fallback: true }, { status: 200 });
     }
 
@@ -65,7 +72,9 @@ export async function POST(req: NextRequest) {
         "Cache-Control": "no-store",
       },
     });
-  } catch {
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error(`[santas-ransom:elevenlabs] Request failed: ${msg}`);
     return NextResponse.json({ fallback: true }, { status: 200 });
   }
 }

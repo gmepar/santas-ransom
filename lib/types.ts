@@ -16,12 +16,14 @@ export interface ThreadMessage {
   timestamp: string;
 }
 
+export type AiEngine = `gemini-${string}` | "shelled-ai" | "local-fallback";
+
 export interface ProofCheckResult {
   passed: boolean;
   verdict: "CLEARED" | "REJECTED";
   observed: string;
   santaReply: string;
-  engine: "gemini-2.5-flash" | "shelled-ai" | "local-fallback";
+  engine: AiEngine;
   checkedAt: string;
 }
 
@@ -30,7 +32,7 @@ export interface DissTrack {
   bpm: number;
   bars: string[];
   summaryLine: string;
-  engine: "gemini-2.5-flash" | "shelled-ai" | "local-fallback";
+  engine: AiEngine;
   audioUrl?: string;
 }
 
@@ -42,7 +44,7 @@ export interface NaughtyReceipt {
   heatLevel: HeatLevel;
   outcomeLine: string;
   santaNote: string;
-  engine: "gemini-2.5-flash" | "shelled-ai" | "local-fallback";
+  engine: AiEngine;
 }
 
 export interface RansomCase {
