@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="184" viewBox="0 0 160 184" role="img" aria-label="Pixel Rudolph, Diss Lab">
+  <!-- Hard 4px pixel drop shadow -->
+  <rect x="4" y="4" width="156" height="180" fill="#040710" shape-rendering="crispEdges" />
+  <!-- 32-bit Midnight Slate outer card -->
+  <rect x="0" y="0" width="156" height="180" fill="#121a2f" shape-rendering="crispEdges" />
+  <!-- Outer dark frame -->
+  <rect x="0" y="0" width="156" height="2" fill="#040710" shape-rendering="crispEdges" />
+  <rect x="0" y="178" width="156" height="2" fill="#040710" shape-rendering="crispEdges" />
+  <rect x="0" y="0" width="2" height="180" fill="#040710" shape-rendering="crispEdges" />
+  <rect x="154" y="0" width="2" height="180" fill="#040710" shape-rendering="crispEdges" />
+  <!-- 32-bit inner bevel highlight (top/left) & shadow (bottom/right) -->
+  <rect x="2" y="2" width="152" height="2" fill="#3b4d82" shape-rendering="crispEdges" />
+  <rect x="2" y="2" width="2" height="176" fill="#3b4d82" shape-rendering="crispEdges" />
+  <rect x="2" y="176" width="152" height="2" fill="#090e1d" shape-rendering="crispEdges" />
+  <rect x="152" y="2" width="2" height="176" fill="#090e1d" shape-rendering="crispEdges" />
+
+  <!-- Sprite frame -->
+  <rect x="14" y="12" width="128" height="128" fill="#040710" shape-rendering="crispEdges" />
+  <rect x="16" y="14" width="124" height="124" fill="#f43f5e" shape-rendering="crispEdges" />
+
+  <!-- 24x24 Pixel Rudolph at exact 5x integer scale (120x120) -->
+  <g transform="translate(18 16) scale(5)" shape-rendering="crispEdges">
+    <rect width="24" height="24" fill="#0b1224" />
+    <!-- Studio equalizer pips -->
+    <rect x="2" y="18" width="1" height="3" fill="#38bdf8" opacity="0.65" />
+    <rect x="4" y="19" width="1" height="2" fill="#34d399" opacity="0.65" />
+    <rect x="20" y="17" width="1" height="4" fill="#f43f5e" opacity="0.95" />
+    <rect x="22" y="19" width="1" height="2" fill="#fbbf24" opacity="0.7" />
+
+    <!-- Antlers -->
+    <rect x="4" y="2" width="1" height="3" fill="#92400e" />
+    <rect x="5" y="4" width="2" height="1" fill="#78350f" />
+    <rect x="6" y="1" width="1" height="5" fill="#92400e" />
+    <rect x="7" y="5" width="1" height="2" fill="#78350f" />
+    <rect x="19" y="2" width="1" height="3" fill="#92400e" />
+    <rect x="17" y="4" width="2" height="1" fill="#78350f" />
+    <rect x="17" y="1" width="1" height="5" fill="#92400e" />
+    <rect x="16" y="5" width="1" height="2" fill="#78350f" />
+
+    <!-- Frost cyan studio headphones headband -->
+    <rect x="7" y="5" width="10" height="1" fill="#38bdf8" />
+    <rect x="6" y="6" width="1" height="2" fill="#38bdf8" />
+    <rect x="17" y="6" width="1" height="2" fill="#38bdf8" />
+
+    <!-- Reindeer ears -->
+    <rect x="4" y="8" width="2" height="2" fill="#a16207" />
+    <rect x="5" y="9" width="1" height="1" fill="#fde68a" />
+    <rect x="18" y="8" width="2" height="2" fill="#a16207" />
+    <rect x="18" y="9" width="1" height="1" fill="#fde68a" />
+
+    <!-- Headphone ear cups -->
+    <rect x="5" y="10" width="2" height="4" fill="#040710" />
+    <rect x="5" y="11" width="1" height="2" fill="#f43f5e" />
+    <rect x="17" y="10" width="2" height="4" fill="#040710" />
+    <rect x="18" y="11" width="1" height="2" fill="#f43f5e" />
+
+    <!-- Reindeer head -->
+    <rect x="7" y="6" width="10" height="1" fill="#040710" />
+    <rect x="7" y="7" width="10" height="7" fill="#b45309" />
+    <rect x="8" y="7" width="8" height="1" fill="#d97706" />
+
+    <!-- Shifty side-eye -->
+    <rect x="8" y="9" width="3" height="2" fill="#f8fafc" />
+    <rect x="13" y="9" width="3" height="2" fill="#f8fafc" />
+    <rect x="10" y="10" width="1" height="1" fill="#040710" />
+    <rect x="15" y="10" width="1" height="1" fill="#040710" />
+    <rect x="8" y="8" width="3" height="1" fill="#451a03" />
+    <rect x="13" y="8" width="3" height="1" fill="#451a03" />
+
+    <!-- Snout + muzzle -->
+    <rect x="6" y="13" width="12" height="5" fill="#d97706" />
+    <rect x="7" y="14" width="10" height="3" fill="#fde68a" />
+    <rect x="6" y="18" width="12" height="1" fill="#040710" />
+    <rect x="9" y="16" width="5" height="1" fill="#451a03" />
+
+    <!-- Glowing Red Pixel Nose Beacon -->
+    <rect x="9" y="11" width="6" height="5" fill="#f43f5e" opacity="0.3" />
+    <rect x="10" y="12" width="4" height="3" fill="#e11d48" />
+    <rect x="11" y="12" width="2" height="1" fill="#fda4af" />
+
+    <!-- Festive scarf + gold chain + midnight jacket -->
+    <rect x="5" y="19" width="14" height="3" fill="#9f1239" />
+    <rect x="6" y="19" width="12" height="1" fill="#f43f5e" />
+    <rect x="9" y="20" width="6" height="1" fill="#fbbf24" />
+    <rect x="11" y="21" width="2" height="2" fill="#fbbf24" />
+    <rect x="4" y="22" width="16" height="2" fill="#192340" />
+  </g>
+
+  <!-- Crisp nameplate bar -->
+  <rect x="14" y="146" width="128" height="22" fill="#070b17" stroke="#26355e" stroke-width="2" shape-rendering="crispEdges" />
+  <text x="78" y="161" text-anchor="middle" fill="#f43f5e" font-family="'JetBrains Mono', 'DejaVu Sans Mono', 'Courier New', monospace" font-size="11" font-weight="700" letter-spacing="1">DISS LAB</text>
+</svg>
