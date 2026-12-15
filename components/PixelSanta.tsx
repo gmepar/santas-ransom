@@ -30,14 +30,14 @@ const COOKIE_LINES = [
 ];
 
 const COAL_PARTICLES = [
-  { dx: "-28px", dy: "-24px", color: "#0B0705" },
-  { dx: "28px", dy: "-26px", color: "#D9383A" },
-  { dx: "-34px", dy: "4px", color: "#F5B841" },
-  { dx: "34px", dy: "2px", color: "#0B0705" },
-  { dx: "-18px", dy: "-34px", color: "#D9383A" },
-  { dx: "18px", dy: "-32px", color: "#F5B841" },
-  { dx: "-22px", dy: "22px", color: "#0B0705" },
-  { dx: "24px", dy: "20px", color: "#0B0705" },
+  { dx: "-28px", dy: "-24px", color: "#040710" },
+  { dx: "28px", dy: "-26px", color: "#f43f5e" },
+  { dx: "-34px", dy: "4px", color: "#fbbf24" },
+  { dx: "34px", dy: "2px", color: "#38bdf8" },
+  { dx: "-18px", dy: "-34px", color: "#f43f5e" },
+  { dx: "18px", dy: "-32px", color: "#fbbf24" },
+  { dx: "-22px", dy: "22px", color: "#38bdf8" },
+  { dx: "24px", dy: "20px", color: "#040710" },
 ];
 
 export function PixelSanta({
@@ -135,7 +135,7 @@ export function PixelSanta({
   const containerClass =
     layout === "rail"
       ? "space-y-3"
-      : `flex flex-col items-start gap-3 sm:flex-row sm:items-center`;
+      : "flex flex-col items-start gap-3 sm:flex-row sm:items-center";
 
   return (
     <div className={containerClass}>
@@ -153,12 +153,12 @@ export function PixelSanta({
             onClick={handlePoke}
             title="Don't poke Santa"
             aria-label="Poke Pixel Santa"
-            className={`group relative block cursor-pointer border-2 bg-[#100906] p-1.5 shadow-[3px_3px_0_#070402] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 ${
+            className={`group relative block cursor-pointer border-2 bg-[#070b17] p-2 shadow-[4px_4px_0_#040710] active:translate-y-[2px] ${
               activeMood === "evil"
-                ? "border-[#D9383A]"
+                ? "border-[#f43f5e]"
                 : goldEyes
-                ? "border-[#F5B841]"
-                : "border-[#8C6239]"
+                ? "border-[#fbbf24]"
+                : "border-[#3b4d82]"
             }`}
           >
             <svg
@@ -169,148 +169,147 @@ export function PixelSanta({
               className="block animate-santa-bob"
               aria-hidden="true"
             >
-              {/* Cozy walnut tavern backdrop */}
-              <rect width="24" height="24" fill="#1A110B" />
-              {/* Warm fireplace / holiday lights pixels in backdrop */}
-              <rect x="2" y="2" width="1" height="1" fill="#F5B841" opacity="0.65" />
-              <rect x="21" y="3" width="1" height="1" fill="#D9383A" opacity="0.65" />
-              <rect x="2" y="18" width="1" height="1" fill="#D9A05B" opacity="0.45" />
-              <rect x="21" y="19" width="1" height="1" fill="#F5B841" opacity="0.45" />
+              {/* Midnight North Pole Noir sky backdrop */}
+              <rect width="24" height="24" fill="#0d1528" />
+              <rect x="2" y="2" width="1" height="1" fill="#38bdf8" />
+              <rect x="21" y="3" width="1" height="1" fill="#fbbf24" />
+              <rect x="2" y="18" width="1" height="1" fill="#38bdf8" opacity="0.65" />
+              <rect x="21" y="19" width="1" height="1" fill="#f43f5e" opacity="0.75" />
 
               {/* Santa red hat */}
-              <rect x="8" y="2" width="7" height="1" fill="#070402" />
-              <rect x="6" y="3" width="2" height="1" fill="#070402" />
-              <rect x="8" y="3" width="7" height="1" fill="#D9383A" />
-              <rect x="15" y="3" width="2" height="1" fill="#070402" />
+              <rect x="8" y="2" width="7" height="1" fill="#040710" />
+              <rect x="6" y="3" width="2" height="1" fill="#040710" />
+              <rect x="8" y="3" width="7" height="1" fill="#e11d48" />
+              <rect x="15" y="3" width="2" height="1" fill="#040710" />
 
-              <rect x="5" y="4" width="1" height="2" fill="#070402" />
-              <rect x="6" y="4" width="10" height="2" fill="#D9383A" />
-              <rect x="7" y="4" width="3" height="1" fill="#EE5253" />
-              <rect x="14" y="5" width="2" height="1" fill="#9E1F21" />
-              <rect x="16" y="4" width="2" height="1" fill="#070402" />
-              <rect x="17" y="5" width="2" height="1" fill="#D9383A" />
-              <rect x="19" y="5" width="1" height="1" fill="#070402" />
+              <rect x="5" y="4" width="1" height="2" fill="#040710" />
+              <rect x="6" y="4" width="10" height="2" fill="#e11d48" />
+              <rect x="7" y="4" width="3" height="1" fill="#f43f5e" />
+              <rect x="14" y="5" width="2" height="1" fill="#9f1239" />
+              <rect x="16" y="4" width="2" height="1" fill="#040710" />
+              <rect x="17" y="5" width="2" height="1" fill="#e11d48" />
+              <rect x="19" y="5" width="1" height="1" fill="#040710" />
 
-              <rect x="4" y="6" width="1" height="1" fill="#070402" />
-              <rect x="5" y="6" width="12" height="1" fill="#D9383A" />
-              <rect x="14" y="6" width="3" height="1" fill="#9E1F21" />
-              <rect x="17" y="6" width="1" height="1" fill="#070402" />
+              <rect x="4" y="6" width="1" height="1" fill="#040710" />
+              <rect x="5" y="6" width="12" height="1" fill="#e11d48" />
+              <rect x="14" y="6" width="3" height="1" fill="#9f1239" />
+              <rect x="17" y="6" width="1" height="1" fill="#040710" />
 
-              {/* White pom-pom */}
-              <rect x="18" y="6" width="3" height="3" fill="#F7EAD7" />
-              <rect x="20" y="8" width="1" height="1" fill="#D9C5A9" />
-              <rect x="21" y="6" width="1" height="3" fill="#070402" />
-              <rect x="18" y="9" width="3" height="1" fill="#070402" />
+              {/* Crisp white pom-pom */}
+              <rect x="18" y="6" width="3" height="3" fill="#f8fafc" />
+              <rect x="20" y="8" width="1" height="1" fill="#cbd5e1" />
+              <rect x="21" y="6" width="1" height="3" fill="#040710" />
+              <rect x="18" y="9" width="3" height="1" fill="#040710" />
 
               {/* Hat brim */}
-              <rect x="3" y="7" width="1" height="2" fill="#070402" />
-              <rect x="4" y="7" width="14" height="2" fill="#F7EAD7" />
-              <rect x="4" y="8" width="14" height="1" fill="#E3D2BA" />
-              <rect x="18" y="7" width="1" height="2" fill="#070402" />
+              <rect x="3" y="7" width="1" height="2" fill="#040710" />
+              <rect x="4" y="7" width="14" height="2" fill="#f8fafc" />
+              <rect x="4" y="8" width="14" height="1" fill="#cbd5e1" />
+              <rect x="18" y="7" width="1" height="2" fill="#040710" />
 
               {/* Face */}
-              <rect x="4" y="9" width="1" height="5" fill="#070402" />
-              <rect x="17" y="9" width="1" height="5" fill="#070402" />
-              <rect x="5" y="9" width="12" height="5" fill="#F6C39A" />
-              <rect x="5" y="9" width="12" height="1" fill="#E2A47B" />
-              <rect x="5" y="13" width="2" height="1" fill="#E57373" />
-              <rect x="15" y="13" width="2" height="1" fill="#E57373" />
-              <rect x="10" y="12" width="2" height="2" fill="#E57373" />
+              <rect x="4" y="9" width="1" height="5" fill="#040710" />
+              <rect x="17" y="9" width="1" height="5" fill="#040710" />
+              <rect x="5" y="9" width="12" height="5" fill="#f6c39a" />
+              <rect x="5" y="9" width="12" height="1" fill="#e2a47b" />
+              <rect x="5" y="13" width="2" height="1" fill="#fb7185" />
+              <rect x="15" y="13" width="2" height="1" fill="#fb7185" />
+              <rect x="10" y="12" width="2" height="2" fill="#fb7185" />
 
               {/* Sunglasses group */}
               <g
                 key={shadesDropKey}
                 className={shadesDropKey > 0 ? "animate-shades-drop" : undefined}
               >
-                <rect x="4" y="10" width="14" height="1" fill="#070402" />
-                <rect x="5" y="10" width="5" height="3" fill="#0B0705" />
-                <rect x="12" y="10" width="5" height="3" fill="#0B0705" />
-                <rect x="10" y="10" width="2" height="1" fill="#070402" />
+                <rect x="4" y="10" width="14" height="1" fill="#040710" />
+                <rect x="5" y="10" width="5" height="3" fill="#040710" />
+                <rect x="12" y="10" width="5" height="3" fill="#040710" />
+                <rect x="10" y="10" width="2" height="1" fill="#040710" />
 
                 {goldEyes ? (
                   <>
-                    <rect x="6" y="10" width="3" height="1" fill="#F5B841" />
-                    <rect x="7" y="11" width="1" height="1" fill="#F5B841" />
-                    <rect x="6" y="12" width="3" height="1" fill="#F5B841" />
-                    <rect x="13" y="10" width="3" height="1" fill="#F5B841" />
-                    <rect x="14" y="11" width="1" height="1" fill="#F5B841" />
-                    <rect x="13" y="12" width="3" height="1" fill="#F5B841" />
+                    <rect x="6" y="10" width="3" height="1" fill="#fbbf24" />
+                    <rect x="7" y="11" width="1" height="1" fill="#fbbf24" />
+                    <rect x="6" y="12" width="3" height="1" fill="#fbbf24" />
+                    <rect x="13" y="10" width="3" height="1" fill="#fbbf24" />
+                    <rect x="14" y="11" width="1" height="1" fill="#fbbf24" />
+                    <rect x="13" y="12" width="3" height="1" fill="#fbbf24" />
                   </>
                 ) : activeMood === "evil" ? (
                   <>
-                    <rect x={leftGlintX} y={glintY} width="2" height="1" fill="#D9383A" />
-                    <rect x={rightGlintX} y={glintY} width="2" height="1" fill="#D9383A" />
+                    <rect x={leftGlintX} y={glintY} width="2" height="1" fill="#f43f5e" />
+                    <rect x={rightGlintX} y={glintY} width="2" height="1" fill="#f43f5e" />
                   </>
                 ) : activeMood === "watching" ? (
                   <>
-                    <rect x={leftGlintX} y={glintY} width="2" height="1" fill="#4CD4A9" />
-                    <rect x={rightGlintX} y={glintY} width="2" height="1" fill="#4CD4A9" />
+                    <rect x={leftGlintX} y={glintY} width="2" height="1" fill="#34d399" />
+                    <rect x={rightGlintX} y={glintY} width="2" height="1" fill="#34d399" />
                   </>
                 ) : (
                   <>
-                    <rect x={leftGlintX - 1} y={glintY - 1} width="1" height="1" fill="#F5B841" />
-                    <rect x={leftGlintX} y={glintY} width="1" height="1" fill="#F7EAD7" />
-                    <rect x={rightGlintX - 1} y={glintY - 1} width="1" height="1" fill="#F5B841" />
-                    <rect x={rightGlintX} y={glintY} width="1" height="1" fill="#F7EAD7" />
+                    <rect x={leftGlintX - 1} y={glintY - 1} width="1" height="1" fill="#38bdf8" />
+                    <rect x={leftGlintX} y={glintY} width="1" height="1" fill="#f8fafc" />
+                    <rect x={rightGlintX - 1} y={glintY - 1} width="1" height="1" fill="#38bdf8" />
+                    <rect x={rightGlintX} y={glintY} width="1" height="1" fill="#f8fafc" />
                   </>
                 )}
               </g>
 
               {/* Fluffy Beard */}
-              <rect x="3" y="14" width="1" height="5" fill="#070402" />
-              <rect x="18" y="14" width="1" height="5" fill="#070402" />
-              <rect x="4" y="14" width="14" height="5" fill="#F7EAD7" />
-              <rect x="5" y="19" width="12" height="2" fill="#F7EAD7" />
-              <rect x="7" y="21" width="8" height="1" fill="#E3D2BA" />
-              <rect x="4" y="19" width="1" height="2" fill="#070402" />
-              <rect x="17" y="19" width="1" height="2" fill="#070402" />
-              <rect x="5" y="21" width="2" height="1" fill="#070402" />
-              <rect x="15" y="21" width="2" height="1" fill="#070402" />
-              <rect x="7" y="22" width="8" height="1" fill="#070402" />
-              <rect x="5" y="18" width="2" height="1" fill="#E3D2BA" />
-              <rect x="15" y="18" width="2" height="1" fill="#E3D2BA" />
-              <rect x="9" y="20" width="4" height="1" fill="#E3D2BA" />
+              <rect x="3" y="14" width="1" height="5" fill="#040710" />
+              <rect x="18" y="14" width="1" height="5" fill="#040710" />
+              <rect x="4" y="14" width="14" height="5" fill="#f8fafc" />
+              <rect x="5" y="19" width="12" height="2" fill="#f8fafc" />
+              <rect x="7" y="21" width="8" height="1" fill="#cbd5e1" />
+              <rect x="4" y="19" width="1" height="2" fill="#040710" />
+              <rect x="17" y="19" width="1" height="2" fill="#040710" />
+              <rect x="5" y="21" width="2" height="1" fill="#040710" />
+              <rect x="15" y="21" width="2" height="1" fill="#040710" />
+              <rect x="7" y="22" width="8" height="1" fill="#040710" />
+              <rect x="5" y="18" width="2" height="1" fill="#cbd5e1" />
+              <rect x="15" y="18" width="2" height="1" fill="#cbd5e1" />
+              <rect x="9" y="20" width="4" height="1" fill="#cbd5e1" />
 
               {/* Mouth expressions */}
               {activeMood === "evil" ? (
                 <>
-                  <rect x="8" y="15" width="6" height="2" fill="#0B0705" />
-                  <rect x="9" y="15" width="4" height="1" fill="#F7EAD7" />
-                  <rect x="10" y="16" width="2" height="1" fill="#D9383A" />
+                  <rect x="8" y="15" width="6" height="2" fill="#040710" />
+                  <rect x="9" y="15" width="4" height="1" fill="#f8fafc" />
+                  <rect x="10" y="16" width="2" height="1" fill="#f43f5e" />
                 </>
               ) : activeMood === "nice" ? (
                 <>
-                  <rect x="9" y="16" width="4" height="1" fill="#3B1D1D" />
-                  <rect x="8" y="15" width="1" height="1" fill="#3B1D1D" />
-                  <rect x="13" y="15" width="1" height="1" fill="#3B1D1D" />
+                  <rect x="9" y="16" width="4" height="1" fill="#0f172a" />
+                  <rect x="8" y="15" width="1" height="1" fill="#0f172a" />
+                  <rect x="13" y="15" width="1" height="1" fill="#0f172a" />
                 </>
               ) : activeMood === "watching" ? (
-                <rect x="9" y="16" width="4" height="1" fill="#0B0705" />
+                <rect x="9" y="16" width="4" height="1" fill="#040710" />
               ) : (
                 <>
-                  <rect x="9" y="16" width="4" height="1" fill="#3B1D1D" />
-                  <rect x="13" y="15" width="2" height="1" fill="#3B1D1D" />
+                  <rect x="9" y="16" width="4" height="1" fill="#0f172a" />
+                  <rect x="13" y="15" width="2" height="1" fill="#0f172a" />
                 </>
               )}
 
-              {/* Red suit + brass buckle */}
-              <rect x="2" y="21" width="3" height="3" fill="#D9383A" />
-              <rect x="17" y="21" width="3" height="3" fill="#D9383A" />
-              <rect x="5" y="22" width="2" height="2" fill="#D9383A" />
-              <rect x="15" y="22" width="2" height="2" fill="#D9383A" />
-              <rect x="10" y="23" width="2" height="1" fill="#F5B841" />
+              {/* Red suit + gold buckle */}
+              <rect x="2" y="21" width="3" height="3" fill="#e11d48" />
+              <rect x="17" y="21" width="3" height="3" fill="#e11d48" />
+              <rect x="5" y="22" width="2" height="2" fill="#e11d48" />
+              <rect x="15" y="22" width="2" height="2" fill="#e11d48" />
+              <rect x="10" y="23" width="2" height="1" fill="#fbbf24" />
 
               {activeMood === "nice" && (
                 <g>
-                  <rect x="20" y="14" width="1" height="2" fill="#F6C39A" />
-                  <rect x="19" y="16" width="3" height="3" fill="#F6C39A" />
-                  <rect x="19" y="19" width="3" height="2" fill="#F7EAD7" />
-                  <rect x="22" y="16" width="1" height="4" fill="#070402" />
+                  <rect x="20" y="14" width="1" height="2" fill="#f6c39a" />
+                  <rect x="19" y="16" width="3" height="3" fill="#f6c39a" />
+                  <rect x="19" y="19" width="3" height="2" fill="#f8fafc" />
+                  <rect x="22" y="16" width="1" height="4" fill="#040710" />
                 </g>
               )}
             </svg>
 
-            <span className="mt-1 block text-center font-pixel text-[9px] uppercase tracking-wider text-[#D9A05B] group-hover:text-[#F5B841]">
+            <span className="mt-1.5 block text-center font-mono text-[12px] font-bold uppercase tracking-wide text-[#38bdf8] group-hover:text-[#fbbf24]">
               {activeMood === "evil"
                 ? "EVIL MODE"
                 : activeMood === "nice"
@@ -330,7 +329,7 @@ export function PixelSanta({
               {COAL_PARTICLES.map((p, idx) => (
                 <span
                   key={idx}
-                  className="animate-coal-pop absolute h-2 w-2 border border-black"
+                  className="animate-coal-pop absolute h-2 w-2 border border-[#040710]"
                   style={
                     {
                       backgroundColor: p.color,
@@ -353,61 +352,61 @@ export function PixelSanta({
               className="animate-cookie-chomp pointer-events-none absolute -right-4 bottom-8"
               aria-hidden="true"
             >
-              <rect x="2" y="1" width="4" height="6" fill="#C68642" />
-              <rect x="1" y="2" width="6" height="4" fill="#C68642" />
-              <rect x="2" y="2" width="1" height="1" fill="#3A1F0D" />
-              <rect x="5" y="3" width="1" height="1" fill="#3A1F0D" />
-              <rect x="3" y="5" width="1" height="1" fill="#3A1F0D" />
+              <rect x="2" y="1" width="4" height="6" fill="#d97706" />
+              <rect x="1" y="2" width="6" height="4" fill="#f59e0b" />
+              <rect x="2" y="2" width="1" height="1" fill="#0f172a" />
+              <rect x="5" y="3" width="1" height="1" fill="#0f172a" />
+              <rect x="3" y="5" width="1" height="1" fill="#0f172a" />
             </svg>
           )}
         </div>
       </div>
 
       <div className="min-w-0 flex-1 space-y-2.5">
-        <div className="noir-parchment px-3 py-2.5">
+        <div className="noir-parchment px-3.5 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-pixel text-[9px] font-bold uppercase text-[#D9383A]">
+            <span className="font-mono text-[12px] font-bold uppercase tracking-wide text-[#e11d48]">
               SANTA · RANSOM BOSS
             </span>
             {pokeCount > 0 && (
-              <span className="font-pixel text-[9px] text-[#6B503B]">
+              <span className="font-mono text-[12px] font-semibold text-[#475569]">
                 POKES: {pokeCount}
               </span>
             )}
           </div>
-          <p className="mt-1 text-xs font-medium leading-relaxed text-[#1A100A]">
+          <p className="mt-1.5 font-mono text-[13px] font-medium leading-[1.5] text-[#0f172a]">
             &ldquo;{displayedLine}&rdquo;
           </p>
         </div>
 
         {showBribe && (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
               type="button"
               onClick={handlePoke}
-              className="pixel-btn bg-[#261912] px-2 py-2 font-pixel text-[9px] font-bold uppercase text-[#F7EAD7] hover:bg-[#3A261B]"
+              className="pixel-btn bg-[#192340] px-2.5 py-2 font-mono text-[12px] font-bold uppercase text-[#f8fafc] hover:bg-[#233158]"
             >
-              DON&apos;T POKE ME
+              DON&apos;T POKE
             </button>
             <button
               type="button"
               onClick={handleBribe}
-              className="pixel-btn inline-flex items-center justify-center gap-1.5 bg-[#F2A93B] px-2 py-2 font-pixel text-[9px] font-bold uppercase text-[#130C08] hover:bg-[#F5B841]"
+              className="pixel-btn inline-flex items-center justify-center gap-1.5 bg-[#fbbf24] px-2.5 py-2 font-mono text-[12px] font-bold uppercase text-[#040710] hover:bg-[#fcd34d]"
             >
               <svg
-                width="12"
-                height="12"
+                width="14"
+                height="14"
                 viewBox="0 0 8 8"
                 shapeRendering="crispEdges"
                 aria-hidden="true"
               >
-                <rect x="2" y="1" width="4" height="6" fill="#8D5524" />
-                <rect x="1" y="2" width="6" height="4" fill="#A66A38" />
-                <rect x="2" y="2" width="1" height="1" fill="#2A1407" />
-                <rect x="5" y="3" width="1" height="1" fill="#2A1407" />
-                <rect x="3" y="5" width="1" height="1" fill="#2A1407" />
+                <rect x="2" y="1" width="4" height="6" fill="#92400e" />
+                <rect x="1" y="2" width="6" height="4" fill="#b45309" />
+                <rect x="2" y="2" width="1" height="1" fill="#040710" />
+                <rect x="5" y="3" width="1" height="1" fill="#040710" />
+                <rect x="3" y="5" width="1" height="1" fill="#040710" />
               </svg>
-              DON&apos;T FEED HIM
+              DON&apos;T FEED
             </button>
           </div>
         )}

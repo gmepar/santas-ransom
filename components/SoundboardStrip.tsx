@@ -9,6 +9,7 @@ import {
   subscribeBeat,
   toggleHolidayBeat,
 } from "@/lib/sfx";
+import { IconCassette } from "./PixelIcons";
 
 interface SoundboardStripProps {
   variant?: "grid" | "inline";
@@ -25,33 +26,34 @@ export function SoundboardStrip({ variant = "inline" }: SoundboardStripProps) {
     return (
       <div>
         <div className="flex items-center justify-between gap-2">
-          <span className="font-pixel text-[10px] font-bold uppercase text-[#F5B841]">
-            FORBIDDEN BUTTONS
+          <span className="inline-flex items-center gap-2 font-pixel text-[12px] font-bold uppercase text-[#fbbf24]">
+            <IconCassette size={16} />
+            FORBIDDEN FX
           </span>
-          <span className="font-pixel text-[9px] uppercase text-[#D9383A]">
+          <span className="font-mono text-[12px] font-bold uppercase text-[#f43f5e]">
             DO NOT PRESS
           </span>
         </div>
 
-        <div className="mt-2.5 grid grid-cols-2 gap-2">
+        <div className="mt-3 grid grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={playHoHoNo}
-            className="pixel-btn bg-[#D9383A] px-2 py-2 font-pixel text-[9px] font-bold uppercase text-[#F7EAD7]"
+            className="pixel-btn bg-[#e11d48] px-2.5 py-2.5 font-mono text-[12px] font-bold uppercase text-[#f8fafc]"
           >
             HO-HO-NO
           </button>
           <button
             type="button"
             onClick={playShameBell}
-            className="pixel-btn bg-[#F2A93B] px-2 py-2 font-pixel text-[9px] font-bold uppercase text-[#130C08]"
+            className="pixel-btn bg-[#fbbf24] px-2.5 py-2.5 font-mono text-[12px] font-bold uppercase text-[#040710]"
           >
             SHAME BELL
           </button>
           <button
             type="button"
             onClick={playAirhorn}
-            className="pixel-btn bg-[#261912] px-2 py-2 font-pixel text-[9px] font-bold uppercase text-[#F7EAD7] hover:bg-[#362319]"
+            className="pixel-btn bg-[#192340] px-2.5 py-2.5 font-mono text-[12px] font-bold uppercase text-[#f8fafc] hover:bg-[#233158]"
           >
             AIRHORN
           </button>
@@ -60,10 +62,10 @@ export function SoundboardStrip({ variant = "inline" }: SoundboardStripProps) {
             onClick={() => {
               toggleHolidayBeat();
             }}
-            className={`pixel-btn px-2 py-2 font-pixel text-[9px] font-bold uppercase ${
+            className={`pixel-btn px-2.5 py-2.5 font-mono text-[12px] font-bold uppercase ${
               beatOn
-                ? "bg-[#4CD4A9] text-[#130C08]"
-                : "bg-[#100906] text-[#4CD4A9]"
+                ? "bg-[#34d399] text-[#040710]"
+                : "bg-[#070b17] text-[#34d399]"
             }`}
           >
             {beatOn ? "STOP BEAT" : "DROP BEAT"}
@@ -74,30 +76,31 @@ export function SoundboardStrip({ variant = "inline" }: SoundboardStripProps) {
   }
 
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-[#8C6239]/50 pt-3">
-      <span className="font-pixel text-[10px] font-bold uppercase tracking-wider text-[#D9A05B]">
-        FORBIDDEN BUTTONS
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-[#3b4d82] pt-3.5">
+      <span className="inline-flex items-center gap-2 font-pixel text-[12px] font-bold uppercase text-[#fbbf24]">
+        <IconCassette size={16} />
+        FORBIDDEN FX
       </span>
 
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={playHoHoNo}
-          className="pixel-btn bg-[#D9383A] px-2 py-1 font-pixel text-[9px] font-bold uppercase text-[#F7EAD7]"
+          className="pixel-btn bg-[#e11d48] px-2.5 py-1.5 font-mono text-[12px] font-bold uppercase text-[#f8fafc]"
         >
           HO-HO-NO
         </button>
         <button
           type="button"
           onClick={playShameBell}
-          className="pixel-btn bg-[#F2A93B] px-2 py-1 font-pixel text-[9px] font-bold uppercase text-[#130C08]"
+          className="pixel-btn bg-[#fbbf24] px-2.5 py-1.5 font-mono text-[12px] font-bold uppercase text-[#040710]"
         >
           SHAME BELL
         </button>
         <button
           type="button"
           onClick={playAirhorn}
-          className="pixel-btn bg-[#261912] px-2 py-1 font-pixel text-[9px] font-bold uppercase text-[#F7EAD7]"
+          className="pixel-btn bg-[#192340] px-2.5 py-1.5 font-mono text-[12px] font-bold uppercase text-[#f8fafc]"
         >
           AIRHORN
         </button>
@@ -106,10 +109,10 @@ export function SoundboardStrip({ variant = "inline" }: SoundboardStripProps) {
           onClick={() => {
             toggleHolidayBeat();
           }}
-          className={`pixel-btn px-2 py-1 font-pixel text-[9px] font-bold uppercase ${
+          className={`pixel-btn px-2.5 py-1.5 font-mono text-[12px] font-bold uppercase ${
             beatOn
-              ? "bg-[#4CD4A9] text-[#130C08]"
-              : "bg-[#100906] text-[#4CD4A9]"
+              ? "bg-[#34d399] text-[#040710]"
+              : "bg-[#070b17] text-[#34d399]"
           }`}
         >
           {beatOn ? "STOP BEAT" : "DROP BEAT"}

@@ -14,6 +14,7 @@ import {
 import type { StoreCounts } from "@/lib/types";
 import { BrandLogo } from "./BrandLogo";
 import { FairyLights } from "./FairyLights";
+import { IconMessage, IconMusic, IconSpeaker } from "./PixelIcons";
 
 interface StatusBarProps {
   counts: StoreCounts;
@@ -54,30 +55,30 @@ export function StatusBar({
           {compactBackHref && (
             <Link
               href={compactBackHref}
-              className="pixel-btn bg-[#261912] px-2.5 py-1 font-pixel text-[10px] font-bold uppercase text-[#F5B841] hover:bg-[#342319]"
+              className="pixel-btn bg-[#192340] px-3 py-1.5 font-mono text-[13px] font-bold uppercase text-[#38bdf8] hover:bg-[#233158]"
             >
               &lt;- Back to HQ
             </Link>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="tabular-mono hidden items-center gap-3 border-2 border-[#5A3C22] bg-[#100906] px-3 py-1.5 text-[11px] sm:flex">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="tabular-mono noir-inset hidden items-center gap-3 px-3 py-1.5 text-[13px] sm:flex">
             <span>
-              <span className="text-[#B8A38C]">Senders </span>
-              <strong className="text-[#F7EAD7]">{counts.uniqueSenders}</strong>
+              <span className="text-[#cbd5e1]">Senders </span>
+              <strong className="text-[#f8fafc]">{counts.uniqueSenders}</strong>
             </span>
-            <span className="text-[#5A3C22]">|</span>
+            <span className="text-[#3b4d82]">|</span>
             <span>
-              <span className="text-[#B8A38C]">Visits </span>
-              <strong className="text-[#F7EAD7]">{counts.visits}</strong>
+              <span className="text-[#cbd5e1]">Visits </span>
+              <strong className="text-[#f8fafc]">{counts.visits}</strong>
             </span>
-            <span className="text-[#5A3C22]">|</span>
+            <span className="text-[#3b4d82]">|</span>
             <Link
               href="/api/health"
-              className="inline-flex items-center gap-1.5 text-[#4CD4A9] underline decoration-dotted underline-offset-4 hover:text-[#F5B841]"
+              className="inline-flex items-center gap-1.5 font-semibold text-[#34d399] underline decoration-dotted underline-offset-4 hover:text-[#38bdf8]"
             >
-              <span className="inline-block h-1.5 w-1.5 bg-[#4CD4A9]" />
+              <span className="inline-block h-2 w-2 bg-[#34d399]" />
               Health 200
             </Link>
           </div>
@@ -88,36 +89,37 @@ export function StatusBar({
               toggleCozyMusic();
             }}
             title={
-              musicOn
-                ? "Pause cozy holiday music"
-                : "Turn on festive vibe"
+              musicOn ? "Pause holiday noir music" : "Turn on festive music"
             }
-            className={`pixel-btn px-2.5 py-1.5 font-pixel text-[10px] font-bold uppercase ${
+            className={`pixel-btn inline-flex items-center gap-1.5 px-3 py-1.5 font-mono text-[12px] font-bold uppercase ${
               musicOn
-                ? "bg-[#F5B841] text-[#130C08]"
-                : "bg-[#261912] text-[#F5B841] hover:bg-[#342319]"
+                ? "bg-[#fbbf24] text-[#040710]"
+                : "bg-[#192340] text-[#fbbf24] hover:bg-[#233158]"
             }`}
           >
+            <IconMusic size={14} />
             MUSIC: {musicOn ? "ON" : "OFF"}
           </button>
 
           <button
             type="button"
             onClick={toggleSfx}
-            className={`pixel-btn px-2.5 py-1.5 font-pixel text-[10px] font-bold uppercase ${
+            className={`pixel-btn inline-flex items-center gap-1.5 px-3 py-1.5 font-mono text-[12px] font-bold uppercase ${
               sfxOn
-                ? "bg-[#4CD4A9] text-[#130C08]"
-                : "bg-[#100906] text-[#B8A38C]"
+                ? "bg-[#34d399] text-[#040710]"
+                : "bg-[#070b17] text-[#cbd5e1]"
             }`}
           >
+            <IconSpeaker size={14} />
             SFX: {sfxOn ? "ON" : "OFF"}
           </button>
 
           {smsHref && (
             <a
               href={smsHref}
-              className="pixel-btn bg-[#D9383A] px-3 py-1.5 font-pixel text-[10px] font-bold uppercase tracking-wide text-[#F7EAD7] hover:bg-[#E8484A]"
+              className="pixel-btn inline-flex items-center gap-2 bg-[#e11d48] px-3.5 py-1.5 font-pixel text-[12px] font-bold uppercase text-[#f8fafc] hover:bg-[#f43f5e]"
             >
+              <IconMessage size={16} />
               START ON iMESSAGE
             </a>
           )}
@@ -125,18 +127,18 @@ export function StatusBar({
       </div>
 
       {/* Mobile compact telemetry strip */}
-      <div className="tabular-mono flex flex-wrap items-center justify-between gap-2 border-t border-[#5A3C22] bg-[#100906] px-4 py-1.5 text-[11px] sm:hidden">
+      <div className="tabular-mono flex flex-wrap items-center justify-between gap-2 border-t-2 border-[#060914] bg-[#070b17] px-4 py-2 text-[13px] sm:hidden">
         <span>
-          <span className="text-[#B8A38C]">Senders </span>
-          <strong>{counts.uniqueSenders}</strong>
+          <span className="text-[#cbd5e1]">Senders </span>
+          <strong className="text-[#f8fafc]">{counts.uniqueSenders}</strong>
         </span>
         <span>
-          <span className="text-[#B8A38C]">Visits </span>
-          <strong>{counts.visits}</strong>
+          <span className="text-[#cbd5e1]">Visits </span>
+          <strong className="text-[#f8fafc]">{counts.visits}</strong>
         </span>
         <Link
           href="/api/health"
-          className="text-[#4CD4A9] underline underline-offset-2"
+          className="font-semibold text-[#34d399] underline underline-offset-2"
         >
           Health 200
         </Link>

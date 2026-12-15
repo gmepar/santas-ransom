@@ -11,10 +11,10 @@ interface DissReceiptProps {
 
 /**
  * Isolated Shelled AI Power-Up presentation module:
- * Renders Rudolph's retro walnut-brass cassette Diss Track player
- * (tries POST /api/diss-audio for ElevenLabs voice over the 92 BPM beat,
- * falling back seamlessly to built-in Web Audio + Web Speech with zero errors)
- * alongside the downloadable parchment thermal Naughty/Nice receipt slip.
+ * Renders Rudolph's 32-bit Midnight Noir cassette Diss Track player
+ * (calls POST /api/diss-audio for ElevenLabs Callum/George character vocals
+ * over a warm ducked 92 BPM beat, falling back cleanly to Web Audio + Web Speech)
+ * alongside the downloadable frost-dossier Naughty/Nice receipt slip.
  */
 export function DissReceipt({
   ransomId,
@@ -137,7 +137,7 @@ export function DissReceipt({
       osc.stop(now + 0.05);
     }
 
-    // Warm mellow bassline (filtered triangle/sawtooth blend)
+    // Warm mellow bassline
     const bassNotes: Record<number, number> = {
       0: 65.41,
       8: 58.27,
@@ -384,41 +384,41 @@ export function DissReceipt({
     <div className="space-y-4">
       {dissTrack && (
         <section className="noir-card p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#8C6239]/50 pb-3">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[#26355e] pb-3.5">
             <div className="flex items-center gap-3">
               <svg
-                width="44"
-                height="28"
+                width="48"
+                height="32"
                 viewBox="0 0 22 14"
                 shapeRendering="crispEdges"
-                className="shrink-0 border-2 border-[#D9A05B] bg-[#F7EAD7]"
+                className="shrink-0 border-2 border-[#040710] bg-[#192340] shadow-[2px_2px_0_#040710]"
                 aria-hidden="true"
               >
-                <rect x="1" y="1" width="20" height="3" fill="#D9383A" />
-                <rect x="3" y="5" width="16" height="5" fill="#1E140E" />
+                <rect x="1" y="1" width="20" height="3" fill="#e11d48" />
+                <rect x="3" y="5" width="16" height="5" fill="#070b17" />
                 <rect
                   x="5"
                   y="6"
                   width="3"
                   height="3"
-                  fill={playing ? "#F5B841" : "#F7EAD7"}
+                  fill={playing ? "#fbbf24" : "#cbd5e1"}
                 />
                 <rect
                   x="14"
                   y="6"
                   width="3"
                   height="3"
-                  fill={playing ? "#4CD4A9" : "#F7EAD7"}
+                  fill={playing ? "#38bdf8" : "#cbd5e1"}
                 />
-                <rect x="9" y="7" width="4" height="1" fill="#D9A05B" />
-                <rect x="5" y="11" width="12" height="2" fill="#130C08" />
+                <rect x="9" y="7" width="4" height="1" fill="#34d399" />
+                <rect x="5" y="11" width="12" height="2" fill="#040710" />
               </svg>
               <div>
-                <p className="font-pixel text-[10px] uppercase text-[#F5B841]">
+                <p className="font-mono text-[12px] font-bold uppercase text-[#38bdf8]">
                   RUDOLPH&apos;S DISS TAPE · {dissTrack.bpm} BPM
                   {voiceMode === "elevenlabs" ? " · STUDIO VOICE" : ""}
                 </p>
-                <h2 className="mt-0.5 font-pixel text-sm font-bold text-[#F7EAD7] sm:text-base">
+                <h2 className="mt-0.5 font-pixel text-[16px] font-bold text-[#f8fafc]">
                   {dissTrack.title}
                 </h2>
               </div>
@@ -429,7 +429,7 @@ export function DissReceipt({
                 type="button"
                 onClick={() => setBeatOnly((v) => !v)}
                 disabled={playing || loadingAudio}
-                className="pixel-btn bg-[#261912] px-2.5 py-1.5 font-pixel text-[9px] uppercase text-[#B8A38C] hover:text-[#F7EAD7]"
+                className="pixel-btn bg-[#192340] px-3 py-2 font-mono text-[12px] font-bold uppercase text-[#cbd5e1] hover:text-[#f8fafc]"
               >
                 {beatOnly ? "Beat Only" : "Beat + Voice"}
               </button>
@@ -438,7 +438,7 @@ export function DissReceipt({
                 <button
                   type="button"
                   onClick={stopPlayback}
-                  className="pixel-btn bg-[#F5B841] px-3 py-1.5 font-pixel text-[10px] font-bold uppercase text-[#130C08]"
+                  className="pixel-btn bg-[#fbbf24] px-3.5 py-2 font-pixel text-[12px] font-bold uppercase text-[#040710]"
                 >
                   Stop Tape
                 </button>
@@ -447,7 +447,7 @@ export function DissReceipt({
                   type="button"
                   disabled={loadingAudio}
                   onClick={() => void startPlayback()}
-                  className="pixel-btn bg-[#D9383A] px-3 py-1.5 font-pixel text-[10px] font-bold uppercase text-[#F7EAD7]"
+                  className="pixel-btn bg-[#e11d48] px-3.5 py-2 font-pixel text-[12px] font-bold uppercase text-[#f8fafc]"
                 >
                   {loadingAudio ? "Mastering..." : "Play Diss Track"}
                 </button>
@@ -456,22 +456,24 @@ export function DissReceipt({
           </div>
 
           {audioError && (
-            <p className="mt-2 text-xs font-bold text-[#F5B841]">{audioError}</p>
+            <p className="mt-2.5 font-mono text-[13px] font-bold text-[#fbbf24]">
+              {audioError}
+            </p>
           )}
 
-          <ol className="noir-inset mt-3.5 space-y-1.5 p-3 text-xs leading-relaxed">
+          <ol className="noir-inset mt-4 space-y-2 p-3.5 font-mono text-[13px] leading-[1.55]">
             {dissTrack.bars.map((bar, idx) => {
               const isCurrent = playing && activeBar === idx;
               return (
                 <li
                   key={idx}
-                  className={`flex gap-3 border-l-4 px-2.5 py-1.5 transition-colors ${
+                  className={`flex gap-3 border-l-4 px-3 py-2 transition-colors ${
                     isCurrent
-                      ? "border-[#F5B841] bg-[#D9383A] font-bold text-[#F7EAD7]"
-                      : "border-[#8C6239]/50 text-[#F7EAD7]/90"
+                      ? "border-[#fbbf24] bg-[#e11d48] font-bold text-[#f8fafc]"
+                      : "border-[#3b4d82] text-[#f8fafc]"
                   }`}
                 >
-                  <span className="tabular-mono shrink-0 font-pixel text-[10px] text-[#F5B841]">
+                  <span className="tabular-mono shrink-0 font-bold text-[#38bdf8]">
                     {String(idx + 1).padStart(2, "0")}
                   </span>
                   <span>{bar}</span>
@@ -483,51 +485,53 @@ export function DissReceipt({
       )}
 
       {receipt && (
-        <section className="thermal-slip p-5 text-xs">
-          <div className="flex items-start justify-between gap-2 border-b-2 border-dashed border-[#8C6239] pb-3">
+        <section className="thermal-slip p-5 font-mono text-[13px]">
+          <div className="flex items-start justify-between gap-2 border-b-2 border-dashed border-[#64748b] pb-3">
             <div>
-              <p className="font-pixel text-[10px] uppercase text-[#6B503B]">
+              <p className="font-bold uppercase text-[#475569]">
                 NORTH POLE RECEIPT
               </p>
-              <p className="tabular-mono mt-0.5 text-sm font-bold text-[#1A100A]">
+              <p className="tabular-mono mt-0.5 font-pixel text-[16px] font-bold text-[#0f172a]">
                 {receipt.receiptNo}
               </p>
             </div>
             <span
-              className={`border-2 border-[#070402] px-2 py-0.5 font-pixel text-[10px] font-bold uppercase ${
+              className={`border-2 border-[#040710] px-2.5 py-1 font-pixel text-[12px] font-bold uppercase ${
                 receipt.verdict === "NICE"
-                  ? "bg-[#4CD4A9] text-[#130C08]"
-                  : "bg-[#D9383A] text-[#F7EAD7]"
+                  ? "bg-[#34d399] text-[#040710]"
+                  : "bg-[#e11d48] text-[#f8fafc]"
               }`}
             >
               {receipt.verdict} LIST
             </span>
           </div>
 
-          <dl className="mt-3 space-y-1.5">
+          <dl className="mt-3.5 space-y-2">
             <div className="flex justify-between gap-4">
-              <dt className="text-[#6B503B]">CASE</dt>
-              <dd className="font-bold">{ransomId}</dd>
+              <dt className="font-bold text-[#475569]">CASE</dt>
+              <dd className="font-bold text-[#0f172a]">{ransomId}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-[#6B503B]">HEAT</dt>
-              <dd className="font-bold">{receipt.heatLevel}</dd>
+              <dt className="font-bold text-[#475569]">HEAT</dt>
+              <dd className="font-bold text-[#0f172a]">{receipt.heatLevel}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-[#6B503B]">RESULT</dt>
-              <dd className="text-right font-bold">{receipt.outcomeLine}</dd>
+              <dt className="font-bold text-[#475569]">RESULT</dt>
+              <dd className="text-right font-bold text-[#0f172a]">
+                {receipt.outcomeLine}
+              </dd>
             </div>
           </dl>
 
-          <p className="mt-3 border-t-2 border-dashed border-[#8C6239]/50 pt-3 leading-relaxed text-[#523B29]">
+          <p className="mt-3.5 border-t-2 border-dashed border-[#64748b] pt-3 leading-[1.5] text-[#334155]">
             {receipt.santaNote}
           </p>
 
-          <div className="mt-4 flex items-center justify-end border-t-2 border-[#8C6239] pt-3">
+          <div className="mt-4 flex items-center justify-end border-t-2 border-[#94a3b8] pt-3.5">
             <button
               type="button"
               onClick={handleDownloadReceipt}
-              className="pixel-btn bg-[#F5B841] px-3 py-1.5 font-pixel text-[10px] font-bold uppercase text-[#130C08]"
+              className="pixel-btn bg-[#fbbf24] px-4 py-2 font-pixel text-[12px] font-bold uppercase text-[#040710]"
             >
               Download Receipt (.txt)
             </button>

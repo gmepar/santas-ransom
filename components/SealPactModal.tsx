@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { playClick } from "@/lib/sfx";
 import type { PublicRansomCase } from "@/lib/types";
+import { IconPadlock, IconSpark } from "./PixelIcons";
 
 interface SealPactModalProps {
   ransom: PublicRansomCase;
@@ -34,20 +35,21 @@ export function SealPactModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#070402]/85 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#040710]/85 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="seal-pact-title"
     >
       <div className="noir-card w-full max-w-md overflow-hidden">
-        <div className="flex items-center justify-between border-b-2 border-[#8C6239] bg-[#261912] px-5 py-3.5">
+        <div className="flex items-center justify-between border-b-2 border-[#26355e] bg-[#192340] px-5 py-4">
           <div>
-            <p className="font-pixel text-[10px] uppercase tracking-wider text-[#F5B841]">
+            <p className="inline-flex items-center gap-1.5 font-mono text-[12px] font-bold uppercase text-[#38bdf8]">
+              <IconSpark size={14} />
               PACT SEALED · {ransom.heatLevel} HEAT
             </p>
             <h2
               id="seal-pact-title"
-              className="mt-0.5 font-pixel text-xl font-bold text-[#F7EAD7]"
+              className="mt-1 font-pixel text-[20px] font-bold text-[#f8fafc]"
             >
               CASE {ransom.id} LOCKED
             </h2>
@@ -55,7 +57,7 @@ export function SealPactModal({
           <button
             type="button"
             onClick={onClose}
-            className="pixel-btn bg-[#100906] px-2.5 py-1 font-pixel text-[10px] uppercase text-[#F7EAD7]"
+            className="pixel-btn bg-[#070b17] px-3 py-1.5 font-pixel text-[12px] uppercase text-[#f8fafc]"
           >
             X
           </button>
@@ -63,61 +65,58 @@ export function SealPactModal({
 
         <div className="p-5">
           <div className="noir-parchment p-4">
-            <p className="font-pixel text-[10px] font-bold uppercase text-[#D9383A]">
+            <p className="font-mono text-[12px] font-bold uppercase text-[#e11d48]">
               OPTIONAL LIVE WITNESS CODE
             </p>
-            <p className="mt-1.5 font-pixel text-lg font-bold tracking-wider text-[#1A100A]">
+            <p className="mt-1.5 font-pixel text-[20px] font-bold text-[#0f172a]">
               {ransom.witnessCode}
             </p>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#523B29]">
+            <p className="mt-2 font-mono text-[13px] leading-[1.5] text-[#334155]">
               Want Santa to text <strong>{ransom.friendName}</strong> directly
               on iMessage if you flake? Have them text <strong>START</strong>{" "}
               then <strong>{ransom.witnessCode}</strong> to{" "}
-              <span className="tabular-mono font-bold">{linqNumber}</span>.
-              Otherwise Solo Mode exposes it right in your own dossier.
+              <span className="tabular-mono font-bold text-[#0f172a]">
+                {linqNumber}
+              </span>
+              . Otherwise Solo Mode exposes it right in your own dossier.
             </p>
           </div>
 
-          <dl className="mt-4 space-y-1.5 border-y border-dashed border-[#8C6239]/60 py-3 text-xs">
+          <dl className="mt-4 space-y-2 border-y-2 border-dashed border-[#3b4d82] py-3 font-mono text-[13px]">
             <div className="flex justify-between gap-4">
-              <dt className="font-pixel text-[9px] uppercase text-[#B8A38C]">
-                Promise
-              </dt>
-              <dd className="truncate text-right font-semibold text-[#F7EAD7]">
+              <dt className="font-bold uppercase text-[#cbd5e1]">Promise</dt>
+              <dd className="truncate text-right font-semibold text-[#f8fafc]">
                 {ransom.goal}
               </dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="font-pixel text-[9px] uppercase text-[#B8A38C]">
-                Timer
-              </dt>
-              <dd className="tabular-mono font-semibold text-[#F5B841]">
+              <dt className="font-bold uppercase text-[#cbd5e1]">Timer</dt>
+              <dd className="tabular-mono font-semibold text-[#fbbf24]">
                 {ransom.deadlineMinutes} min
               </dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="font-pixel text-[9px] uppercase text-[#B8A38C]">
-                Witness
-              </dt>
-              <dd className="font-semibold text-[#F7EAD7]">
+              <dt className="font-bold uppercase text-[#cbd5e1]">Witness</dt>
+              <dd className="font-semibold text-[#f8fafc]">
                 {ransom.friendName}
               </dd>
             </div>
           </dl>
 
-          <div className="mt-4 flex flex-col gap-2">
+          <div className="mt-4 flex flex-col gap-2.5">
             <button
               type="button"
               onClick={onOpenDossier}
-              className="pixel-btn w-full bg-[#D9383A] px-4 py-3 font-pixel text-xs font-bold uppercase tracking-wider text-[#F7EAD7] hover:bg-[#E8484A]"
+              className="pixel-btn inline-flex w-full items-center justify-center gap-2 bg-[#e11d48] px-4 py-3 font-pixel text-[12px] font-bold uppercase text-[#f8fafc] hover:bg-[#f43f5e]"
             >
+              <IconPadlock size={16} />
               OPEN LIVE DOSSIER {ransom.id} -&gt;
             </button>
 
             <button
               type="button"
               onClick={handleCopyInvite}
-              className="pixel-btn w-full bg-[#261912] px-4 py-2 font-pixel text-[10px] font-bold uppercase text-[#F5B841] hover:bg-[#38251B]"
+              className="pixel-btn w-full bg-[#192340] px-4 py-2.5 font-mono text-[13px] font-bold uppercase text-[#fbbf24] hover:bg-[#233158]"
             >
               {copied
                 ? "Witness Invite Copied"

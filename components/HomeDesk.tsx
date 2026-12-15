@@ -10,6 +10,15 @@ import type {
   StoreCounts,
 } from "@/lib/types";
 import { BrowserTester } from "./BrowserTester";
+import {
+  IconCamera,
+  IconMessage,
+  IconPadlock,
+  IconRadar,
+  IconScroll,
+  IconSkull,
+  IconSpark,
+} from "./PixelIcons";
 import { PixelRudolph } from "./PixelRudolph";
 import { PixelSanta } from "./PixelSanta";
 import { RansomForm } from "./RansomForm";
@@ -157,20 +166,103 @@ export function HomeDesk({
     <main className="relative z-10 mx-auto max-w-[1440px] px-4 py-4">
       <StatusBar counts={counts} smsHref={smsHref} />
 
+      {/* 3-Second Clarity Hero Pitch Strip */}
+      <section className="noir-card mt-4 p-4 sm:p-5">
+        <div className="flex flex-col justify-between gap-3 border-b-2 border-[#26355e] pb-4 lg:flex-row lg:items-end">
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-2 border-2 border-[#040710] bg-[#070b17] px-2.5 py-1 font-mono text-[12px] font-bold uppercase text-[#38bdf8]">
+              <IconSpark size={14} />
+              DAILY DEADLINES + NEW YEAR&apos;S RESOLUTIONS
+            </div>
+            <h1 className="font-pixel text-[20px] font-bold leading-snug text-[#f8fafc] sm:text-[24px]">
+              Keep Your Promise, or Santa Leaks Your Secret.
+            </h1>
+            <p className="max-w-3xl font-mono text-[14px] leading-[1.55] text-[#cbd5e1]">
+              High-stakes accountability for daily deadlines and New Year&apos;s
+              resolutions over real iMessage.
+            </p>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => switchTab("create")}
+              className="pixel-btn inline-flex items-center gap-2 bg-[#fbbf24] px-4 py-2 font-pixel text-[12px] font-bold uppercase text-[#040710]"
+            >
+              <IconPadlock size={16} />
+              STAKE A SECRET
+            </button>
+            <button
+              type="button"
+              onClick={() => switchTab("text")}
+              className="pixel-btn inline-flex items-center gap-2 bg-[#192340] px-4 py-2 font-pixel text-[12px] font-bold uppercase text-[#38bdf8]"
+            >
+              <IconMessage size={16} />
+              TRY LIVE CHAT
+            </button>
+          </div>
+        </div>
+
+        {/* 3-Step Visual Mini-Cards */}
+        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="noir-card-raised p-3.5">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center border-2 border-[#040710] bg-[#070b17]">
+                <IconPadlock size={18} />
+              </span>
+              <h2 className="font-pixel text-[12px] font-bold uppercase text-[#fbbf24]">
+                01. STAKE A SECRET
+              </h2>
+            </div>
+            <p className="mt-2 font-mono text-[13px] leading-[1.5] text-[#f8fafc]">
+              Lock a deadline or New Year&apos;s resolution + a real confession.
+            </p>
+          </div>
+
+          <div className="noir-card-raised p-3.5">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center border-2 border-[#040710] bg-[#070b17]">
+                <IconCamera size={18} />
+              </span>
+              <h2 className="font-pixel text-[12px] font-bold uppercase text-[#38bdf8]">
+                02. TEXT PHOTO PROOF
+              </h2>
+            </div>
+            <p className="mt-2 font-mono text-[13px] leading-[1.5] text-[#f8fafc]">
+              Send proof via iMessage. Gemini Vision checks if it is real.
+            </p>
+          </div>
+
+          <div className="noir-card-raised p-3.5">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center border-2 border-[#040710] bg-[#070b17]">
+                <IconSkull size={18} />
+              </span>
+              <h2 className="font-pixel text-[12px] font-bold uppercase text-[#f43f5e]">
+                03. PASS OR GET ROASTED
+              </h2>
+            </div>
+            <p className="mt-2 font-mono text-[13px] leading-[1.5] text-[#f8fafc]">
+              Flake out and expose a public dossier + custom AI diss track.
+            </p>
+          </div>
+        </div>
+      </section>
+
       <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         {/* LEFT RAIL: Santa's Desk + Forbidden Controls */}
         <aside className="space-y-4 lg:col-span-3">
           <section className="noir-card p-4">
-            <div className="flex items-center justify-between border-b border-[#8C6239]/50 pb-2">
-              <h2 className="font-pixel text-xs font-bold uppercase text-[#F5B841]">
+            <div className="flex items-center justify-between gap-2 border-b-2 border-[#26355e] pb-2.5">
+              <h2 className="font-pixel text-[12px] font-bold uppercase text-[#fbbf24]">
                 Santa&apos;s Desk
               </h2>
-              <span className="font-pixel text-[9px] uppercase text-[#4CD4A9]">
+              <span className="border-2 border-[#040710] bg-[#070b17] px-2 py-0.5 font-mono text-[12px] font-bold uppercase text-[#34d399]">
                 NO SIGN-IN
               </span>
             </div>
 
-            <div className="mt-3">
+            <div className="mt-3.5">
               <PixelSanta
                 mood="cool"
                 layout="rail"
@@ -180,41 +272,29 @@ export function HomeDesk({
               />
             </div>
 
-            <ol className="mt-4 space-y-1.5 border-t border-dashed border-[#8C6239]/50 pt-3 text-[11px] text-[#F7EAD7]">
-              <li className="flex items-center gap-2">
-                <span className="bg-[#D9383A] px-1.5 py-0.5 font-pixel text-[9px] font-bold">
-                  01
-                </span>
-                <span>Risk a promise + secret</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="bg-[#F2A93B] px-1.5 py-0.5 font-pixel text-[9px] font-bold text-[#130C08]">
-                  02
-                </span>
-                <span>Text real photo proof</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="bg-[#4CD4A9] px-1.5 py-0.5 font-pixel text-[9px] font-bold text-[#130C08]">
-                  03
-                </span>
-                <span>Pass AI check or get roasted</span>
-              </li>
-            </ol>
+            <div className="noir-inset mt-4 p-3 font-mono text-[13px] leading-[1.5] text-[#cbd5e1]">
+              <p className="font-bold text-[#38bdf8]">ZERO WALLET NEEDED</p>
+              <p className="mt-1">
+                No sign-in. Stake a real secret for any deadline or New
+                Year&apos;s resolution.
+              </p>
+            </div>
           </section>
 
           <section className="noir-card p-4">
             <SoundboardStrip variant="grid" />
 
-            <div className="mt-4 border-t border-dashed border-[#8C6239]/50 pt-3">
-              <p className="font-pixel text-[10px] font-bold uppercase text-[#D9A05B]">
-                Quick Case Files
+            <div className="mt-4 border-t-2 border-dashed border-[#3b4d82] pt-3.5">
+              <p className="inline-flex items-center gap-2 font-pixel text-[12px] font-bold uppercase text-[#38bdf8]">
+                <IconScroll size={16} />
+                QUICK CASE FILES
               </p>
-              <div className="mt-2 grid grid-cols-3 gap-1.5">
+              <div className="mt-2.5 grid grid-cols-3 gap-2">
                 {ransoms.slice(0, 3).map((item) => (
                   <Link
                     key={item.id}
                     href={`/ransom/${item.id}`}
-                    className="pixel-btn block bg-[#100906] px-1.5 py-1.5 text-center font-pixel text-[9px] font-bold uppercase text-[#F7EAD7] hover:bg-[#261912] hover:text-[#F5B841]"
+                    className="pixel-btn block bg-[#070b17] px-1.5 py-2 text-center font-mono text-[12px] font-bold uppercase text-[#f8fafc] hover:bg-[#192340] hover:text-[#fbbf24]"
                   >
                     {item.id}
                   </Link>
@@ -237,12 +317,13 @@ export function HomeDesk({
                 role="tab"
                 aria-selected={activeTab === "text"}
                 onClick={() => switchTab("text")}
-                className={`border-x-2 border-t-2 px-4 py-2.5 font-pixel text-xs font-bold uppercase tracking-wide transition-colors ${
+                className={`inline-flex items-center justify-center gap-2 border-x-2 border-t-2 px-4 py-3 font-pixel text-[12px] font-bold uppercase transition-colors ${
                   activeTab === "text"
-                    ? "border-[#D9A05B] bg-[#1E140E] text-[#F5B841]"
-                    : "border-[#5A3C22] bg-[#100906] text-[#B8A38C] hover:text-[#F7EAD7]"
+                    ? "border-[#38bdf8] bg-[#121a2f] text-[#38bdf8]"
+                    : "border-[#26355e] bg-[#070b17] text-[#cbd5e1] hover:text-[#f8fafc]"
                 }`}
               >
+                <IconMessage size={16} />
                 TEXT SANTA
               </button>
               <button
@@ -250,17 +331,18 @@ export function HomeDesk({
                 role="tab"
                 aria-selected={activeTab === "create"}
                 onClick={() => switchTab("create")}
-                className={`border-x-2 border-t-2 px-4 py-2.5 font-pixel text-xs font-bold uppercase tracking-wide transition-colors ${
+                className={`inline-flex items-center justify-center gap-2 border-x-2 border-t-2 px-4 py-3 font-pixel text-[12px] font-bold uppercase transition-colors ${
                   activeTab === "create"
-                    ? "border-[#D9A05B] bg-[#1E140E] text-[#F5B841]"
-                    : "border-[#5A3C22] bg-[#100906] text-[#B8A38C] hover:text-[#F7EAD7]"
+                    ? "border-[#fbbf24] bg-[#121a2f] text-[#fbbf24]"
+                    : "border-[#26355e] bg-[#070b17] text-[#cbd5e1] hover:text-[#f8fafc]"
                 }`}
               >
+                <IconScroll size={16} />
                 MAKE A DEAL
               </button>
             </div>
 
-            <div className="noir-card -mt-[1px] p-4 sm:p-5">
+            <div className="noir-card -mt-[2px] p-4 sm:p-5">
               {activeTab === "text" ? (
                 <BrowserTester
                   smsHref={smsHref}
@@ -285,16 +367,16 @@ export function HomeDesk({
         {/* RIGHT RAIL: Rudolph the Snitch + Live Wiretap */}
         <aside className="space-y-4 lg:col-span-3">
           <section className="noir-card p-4">
-            <div className="flex items-center justify-between border-b border-[#8C6239]/50 pb-2">
-              <h2 className="font-pixel text-xs font-bold uppercase text-[#D9383A]">
-                Rudolph the Snitch
+            <div className="flex items-center justify-between gap-2 border-b-2 border-[#26355e] pb-2.5">
+              <h2 className="font-pixel text-[12px] font-bold uppercase text-[#f43f5e]">
+                Rudolph
               </h2>
-              <span className="font-pixel text-[9px] uppercase text-[#F5B841]">
+              <span className="border-2 border-[#040710] bg-[#070b17] px-2 py-0.5 font-mono text-[12px] font-bold uppercase text-[#fbbf24]">
                 DISS LAB
               </span>
             </div>
 
-            <div className="mt-3">
+            <div className="mt-3.5">
               <PixelRudolph
                 mood={rudolphAlert ? "hyped" : "snitch"}
                 alertActive={rudolphAlert}
@@ -304,73 +386,70 @@ export function HomeDesk({
           </section>
 
           <section className="noir-card p-4">
-            <div className="flex items-center justify-between gap-2 border-b border-[#8C6239]/50 pb-2">
+            <div className="flex items-center justify-between gap-2 border-b-2 border-[#26355e] pb-2.5">
               <div>
-                <h2 className="font-pixel text-xs font-bold uppercase text-[#F5B841]">
-                  Rudolph&apos;s Wiretap
+                <h2 className="inline-flex items-center gap-2 font-pixel text-[12px] font-bold uppercase text-[#38bdf8]">
+                  <IconRadar size={16} />
+                  LIVE WIRETAP
                 </h2>
-                <p className="mt-0.5 text-[10px] text-[#B8A38C]">
-                  Last 5 texts · all PII redacted
+                <p className="mt-1 font-mono text-[12px] text-[#cbd5e1]">
+                  Last 5 texts · PII redacted
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => void refreshLiveFeeds()}
                 disabled={refreshing}
-                className="pixel-btn bg-[#261912] px-2 py-1 font-pixel text-[9px] uppercase text-[#4CD4A9] hover:text-[#F5B841]"
+                className="pixel-btn bg-[#192340] px-2.5 py-1.5 font-mono text-[12px] font-bold uppercase text-[#34d399] hover:text-[#fbbf24]"
               >
                 {refreshing ? "..." : "Sync"}
               </button>
             </div>
 
-            <div className="mt-3 space-y-2 text-[11px]">
+            <div className="mt-3 space-y-2.5">
               {turns.length === 0 ? (
-                <p className="noir-inset p-3 text-[#B8A38C]">
+                <p className="noir-inset p-3 font-mono text-[13px] text-[#cbd5e1]">
                   Wiretap quiet. Dare to text Santa.
                 </p>
               ) : (
                 turns.slice(0, 5).map((t) => (
                   <div
                     key={t.id}
-                    className="noir-card-raised p-2.5 text-[#F7EAD7]"
+                    className="noir-card-raised p-3 text-[#f8fafc]"
                   >
-                    <div className="flex items-center justify-between gap-1 text-[9px]">
+                    <div className="flex items-center justify-between gap-1.5">
                       <span
-                        className={`border border-black px-1.5 py-0.5 font-pixel font-bold uppercase ${
+                        className={`border-2 border-[#040710] px-2 py-0.5 font-mono text-[12px] font-bold uppercase ${
                           t.action === "FAIL"
-                            ? "bg-[#D9383A] text-[#F7EAD7]"
+                            ? "bg-[#e11d48] text-[#f8fafc]"
                             : t.action === "PROOF"
-                            ? "bg-[#4CD4A9] text-[#130C08]"
-                            : "bg-[#F2A93B] text-[#130C08]"
+                            ? "bg-[#34d399] text-[#040710]"
+                            : "bg-[#fbbf24] text-[#040710]"
                         }`}
                       >
                         {actionBadgeLabel(t.action)}
                       </span>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-2 font-mono text-[12px]">
                         {t.ransomId && (
                           <Link
                             href={`/ransom/${t.ransomId}`}
-                            className="font-pixel font-bold text-[#F5B841] underline underline-offset-2 hover:text-[#F7EAD7]"
+                            className="font-bold text-[#38bdf8] underline underline-offset-2 hover:text-[#fbbf24]"
                           >
                             {t.ransomId}
                           </Link>
                         )}
-                        <span className="tabular-mono text-[#B8A38C]">
+                        <span className="tabular-mono text-[#cbd5e1]">
                           {formatShortTime(t.timestamp)}
                         </span>
                       </div>
                     </div>
 
-                    <p className="mt-1.5 truncate text-[#F7EAD7]">
-                      <span className="font-pixel text-[9px] text-[#B8A38C]">
-                        IN:{" "}
-                      </span>
+                    <p className="mt-2 truncate font-mono text-[13px] leading-[1.45] text-[#f8fafc]">
+                      <span className="font-bold text-[#38bdf8]">IN: </span>
                       {t.inbound}
                     </p>
-                    <p className="mt-0.5 line-clamp-2 text-[#B8A38C]">
-                      <span className="font-pixel text-[9px] text-[#D9A05B]">
-                        OUT:{" "}
-                      </span>
+                    <p className="mt-1 line-clamp-2 font-mono text-[13px] leading-[1.45] text-[#cbd5e1]">
+                      <span className="font-bold text-[#fbbf24]">OUT: </span>
                       {t.outbound}
                     </p>
                   </div>

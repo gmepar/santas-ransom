@@ -1,28 +1,31 @@
 @import "tailwindcss";
 
 :root {
-  --walnut-bg: #130c08;
-  --mahogany: #1e140e;
-  --mahogany-raised: #261912;
-  --hearth-inset: #100906;
-  --brass-dim: #8c6239;
-  --brass-gold: #d9a05b;
-  --parchment: #f7ead7;
-  --parchment-muted: #b8a38c;
-  --ink: #1a100a;
-  --amber: #f2a93b;
-  --amber-bright: #f5b841;
-  --crimson: #d9383a;
-  --mint: #4cd4a9;
+  --midnight-bg: #0a0f1e;
+  --slate-panel: #121a2f;
+  --slate-raised: #192340;
+  --slate-inset: #070b17;
+  --bevel-light: #3b4d82;
+  --bevel-light-raised: #4b619e;
+  --bevel-dark: #060914;
+  --shadow-hard: #040710;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --ink-dark: #0f172a;
+  --crimson: #e11d48;
+  --crimson-bright: #f43f5e;
+  --cyan: #38bdf8;
+  --gold: #fbbf24;
+  --mint: #34d399;
 }
 
 @theme inline {
-  --color-walnut: var(--walnut-bg);
-  --color-mahogany: var(--mahogany);
-  --color-brass: var(--brass-gold);
-  --color-parchment: var(--parchment);
-  --color-amber: var(--amber);
+  --color-midnight: var(--midnight-bg);
+  --color-slate-panel: var(--slate-panel);
+  --color-slate-raised: var(--slate-raised);
   --color-crimson: var(--crimson);
+  --color-cyan: var(--cyan);
+  --color-gold: var(--gold);
   --color-mint: var(--mint);
   --font-pixel: var(--font-pixel);
   --font-mono: var(--font-mono);
@@ -30,93 +33,140 @@
 
 html,
 body {
-  background-color: var(--walnut-bg);
+  background-color: var(--midnight-bg);
+  /* Crisp pixel starfield grid - zero blurry radial gradients */
   background-image:
-    radial-gradient(rgba(217, 160, 91, 0.05) 1px, transparent 1px),
-    linear-gradient(180deg, rgba(38, 25, 18, 0.35) 0%, rgba(19, 12, 8, 0.95) 100%);
-  background-size: 20px 20px, 100% 100%;
-  color: var(--parchment);
+    linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
+  color: var(--text-primary);
+  text-rendering: geometricPrecision;
 }
 
 .font-pixel {
   font-family: var(--font-pixel), monospace;
+  font-smooth: never;
+  -webkit-font-smoothing: none;
+  text-shadow: none;
 }
 
 .tabular-mono {
   font-variant-numeric: tabular-nums;
 }
 
+/* 32-bit bevelled game console window frame */
 .noir-card {
   position: relative;
-  background-color: var(--mahogany);
-  color: var(--parchment);
-  border: 2px solid var(--brass-dim);
-  box-shadow: 4px 4px 0 #070402;
-}
-
-.noir-card::before {
-  content: "";
-  pointer-events: none;
-  position: absolute;
-  inset: 3px;
-  border: 1px solid rgba(217, 160, 91, 0.14);
+  border-radius: 0;
+  background-color: var(--slate-panel);
+  color: var(--text-primary);
+  border: 2px solid var(--bevel-dark);
+  box-shadow:
+    inset 2px 2px 0 var(--bevel-light),
+    inset -2px -2px 0 #090e1d,
+    4px 4px 0 var(--shadow-hard);
 }
 
 .noir-card-raised {
-  background-color: var(--mahogany-raised);
-  color: var(--parchment);
-  border: 2px solid var(--brass-dim);
-  box-shadow: 3px 3px 0 #070402;
+  border-radius: 0;
+  background-color: var(--slate-raised);
+  color: var(--text-primary);
+  border: 2px solid var(--bevel-dark);
+  box-shadow:
+    inset 2px 2px 0 var(--bevel-light-raised),
+    inset -2px -2px 0 #0b1124,
+    3px 3px 0 var(--shadow-hard);
 }
 
+/* Crisp light frost-dossier card for speech bubbles & notices */
 .noir-parchment {
-  background-color: var(--parchment);
-  color: var(--ink);
-  border: 2px solid var(--brass-dim);
-  box-shadow: 4px 4px 0 #070402;
+  border-radius: 0;
+  background-color: #f1f5f9;
+  color: var(--ink-dark);
+  border: 2px solid var(--bevel-dark);
+  box-shadow:
+    inset 2px 2px 0 #ffffff,
+    inset -2px -2px 0 #94a3b8,
+    4px 4px 0 var(--shadow-hard);
 }
 
+/* Sunken 32-bit terminal viewport */
 .noir-inset {
-  background-color: var(--hearth-inset);
-  color: var(--parchment);
-  border: 2px solid #5a3c22;
+  border-radius: 0;
+  background-color: var(--slate-inset);
+  color: var(--text-primary);
+  border: 2px solid #26355e;
+  box-shadow:
+    inset 2px 2px 0 #03050c,
+    inset -2px -2px 0 #1b2747;
 }
 
-/* Legacy aliases kept for isolated components */
+/* Thermal / dossier receipt slip in 32-bit style */
+.thermal-slip {
+  border-radius: 0;
+  background-color: #f8fafc;
+  color: var(--ink-dark);
+  border: 2px solid var(--bevel-dark);
+  box-shadow:
+    inset 2px 2px 0 #ffffff,
+    inset -2px -2px 0 #94a3b8,
+    4px 4px 0 var(--shadow-hard);
+}
+
+/* Legacy aliases */
 .pixel-card {
-  background-color: var(--mahogany);
-  color: var(--parchment);
-  border: 2px solid var(--brass-dim);
-  box-shadow: 4px 4px 0 #070402;
+  border-radius: 0;
+  background-color: var(--slate-panel);
+  color: var(--text-primary);
+  border: 2px solid var(--bevel-dark);
+  box-shadow:
+    inset 2px 2px 0 var(--bevel-light),
+    inset -2px -2px 0 #090e1d,
+    4px 4px 0 var(--shadow-hard);
 }
 
 .pixel-panel {
-  background-color: var(--mahogany);
-  color: var(--parchment);
-  border: 2px solid var(--brass-dim);
-  box-shadow: 4px 4px 0 #070402;
+  border-radius: 0;
+  background-color: var(--slate-panel);
+  color: var(--text-primary);
+  border: 2px solid var(--bevel-dark);
+  box-shadow:
+    inset 2px 2px 0 var(--bevel-light),
+    inset -2px -2px 0 #090e1d,
+    4px 4px 0 var(--shadow-hard);
 }
 
 .pixel-inset {
-  background-color: var(--hearth-inset);
-  color: var(--parchment);
-  border: 2px solid #5a3c22;
+  border-radius: 0;
+  background-color: var(--slate-inset);
+  color: var(--text-primary);
+  border: 2px solid #26355e;
+  box-shadow:
+    inset 2px 2px 0 #03050c,
+    inset -2px -2px 0 #1b2747;
 }
 
+/* Chunky 32-bit arcade button with crisp press-down physics (no fractional blur) */
 .pixel-btn {
-  border: 2px solid #070402;
-  box-shadow: 3px 3px 0 #070402;
-  transition: transform 70ms steps(2), box-shadow 70ms steps(2), background-color 90ms linear;
+  border-radius: 0;
+  border: 2px solid var(--shadow-hard);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.24),
+    inset -2px -2px 0 rgba(4, 7, 16, 0.38),
+    0 4px 0 var(--shadow-hard);
+  transition: transform 60ms steps(2), box-shadow 60ms steps(2), background-color 80ms linear;
 }
 
 .pixel-btn:hover:not(:disabled) {
-  transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 #070402;
+  filter: brightness(1.07);
 }
 
 .pixel-btn:active:not(:disabled) {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 #070402;
+  transform: translateY(2px);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.16),
+    inset -2px -2px 0 rgba(4, 7, 16, 0.38),
+    0 2px 0 var(--shadow-hard);
 }
 
 .pixel-btn:disabled {
@@ -124,22 +174,40 @@ body {
   cursor: not-allowed;
 }
 
+/* Razor-sharp unrotated 32-bit verdict stamp */
 .pixel-stamp {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 0;
   font-family: var(--font-pixel), monospace;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  border: 2px solid #070402;
-  box-shadow: 2px 2px 0 #070402;
-  line-height: 1.1;
+  border: 2px solid var(--shadow-hard);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.25),
+    inset -2px -2px 0 rgba(4, 7, 16, 0.35),
+    3px 3px 0 var(--shadow-hard);
+  line-height: 1.15;
 }
 
-.thermal-slip {
-  background-color: var(--parchment);
-  color: var(--ink);
-  border: 2px solid var(--brass-gold);
-  box-shadow: 4px 4px 0 #070402;
+/* Crisp 32-bit form input */
+.pixel-input {
+  border-radius: 0;
+  background-color: var(--slate-inset);
+  color: var(--text-primary);
+  border: 2px solid #334678;
+  box-shadow: inset 2px 2px 0 #03050c;
+  outline: none;
+}
+
+.pixel-input::placeholder {
+  color: #94a3b8;
+}
+
+.pixel-input:focus {
+  border-color: var(--cyan);
 }
 
 @keyframes santa-bob {
@@ -196,16 +264,16 @@ body {
     transform: translate(0, 0);
   }
   20% {
-    transform: translate(-2px, 1px);
+    transform: translate(-2px, 0);
   }
   40% {
-    transform: translate(2px, -1px);
+    transform: translate(2px, 0);
   }
   60% {
-    transform: translate(-2px, -1px);
+    transform: translate(-2px, 0);
   }
   80% {
-    transform: translate(2px, 1px);
+    transform: translate(2px, 0);
   }
 }
 

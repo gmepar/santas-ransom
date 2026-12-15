@@ -9,7 +9,7 @@ interface Flake {
   speedY: number;
   driftX: number;
   alpha: number;
-  warm: boolean;
+  tone: "snow" | "cyan" | "gold";
 }
 
 interface Spark {
@@ -23,7 +23,7 @@ interface Spark {
   color: string;
 }
 
-const SPARK_COLORS = ["#F7EAD7", "#F5B841", "#D9A05B", "#D9383A", "#F2A93B"];
+const SPARK_COLORS = ["#f8fafc", "#38bdf8", "#fbbf24", "#f43f5e", "#34d399"];
 
 export function PixelSnow() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -51,15 +51,15 @@ export function PixelSnow() {
     };
     resize();
 
-    const flakeCount = Math.min(44, Math.max(18, Math.floor(width / 38)));
+    const flakeCount = Math.min(48, Math.max(20, Math.floor(width / 36)));
     const flakes: Flake[] = Array.from({ length: flakeCount }, (_, i) => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      size: Math.random() > 0.7 ? 4 : 3,
-      speedY: 0.3 + Math.random() * 0.55,
-      driftX: (Math.random() - 0.5) * 0.3,
-      alpha: 0.12 + Math.random() * 0.16,
-      warm: i % 4 === 0,
+      size: Math.random() > 0.72 ? 4 : 2,
+      speedY: 0.28 + Math.random() * 0.5,
+      driftX: (Math.random() - 0.5) * 0.25,
+      alpha: 0.14 + Math.random() * 0.2,
+      tone: i % 5 === 0 ? "cyan" : i % 7 === 0 ? "gold" : "snow",
     }));
 
     const sparks: Spark[] = [];
@@ -82,7 +82,7 @@ export function PixelSnow() {
           y: e.clientY,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed - 0.8,
-          size: Math.random() > 0.5 ? 5 : 4,
+          size: Math.random() > 0.5 ? 4 : 3,
           life: 0,
           maxLife: 24 + Math.floor(Math.random() * 14),
           color: SPARK_COLORS[i % SPARK_COLORS.length],
@@ -103,9 +103,12 @@ export function PixelSnow() {
         if (f.x < -6) f.x = width + 4;
         if (f.x > width + 6) f.x = -4;
 
-        ctx.fillStyle = f.warm
-          ? `rgba(245, 184, 65, ${f.alpha})`
-          : `rgba(247, 234, 215, ${f.alpha})`;
+        ctx.fillStyle =
+          f.tone === "cyan"
+            ? `rgba(56, 189, 248, ${f.alpha})`
+            : f.tone === "gold"
+            ? `rgba(251, 191, 36, ${f.alpha})`
+            : `rgba(248, 250, 252, ${f.alpha})`;
         ctx.fillRect(Math.round(f.x), Math.round(f.y), f.size, f.size);
       }
 

@@ -23,12 +23,12 @@ const BOOP_LINES = [
 ];
 
 const NOSE_SPARKS = [
-  { dx: "-22px", dy: "-18px", color: "#D9383A" },
-  { dx: "24px", dy: "-16px", color: "#F5B841" },
-  { dx: "-26px", dy: "6px", color: "#F5B841" },
-  { dx: "26px", dy: "8px", color: "#D9383A" },
-  { dx: "0px", dy: "-26px", color: "#FF6B6B" },
-  { dx: "0px", dy: "22px", color: "#F2A93B" },
+  { dx: "-22px", dy: "-18px", color: "#f43f5e" },
+  { dx: "24px", dy: "-16px", color: "#fbbf24" },
+  { dx: "-26px", dy: "6px", color: "#38bdf8" },
+  { dx: "26px", dy: "8px", color: "#f43f5e" },
+  { dx: "0px", dy: "-26px", color: "#fb7185" },
+  { dx: "0px", dy: "22px", color: "#34d399" },
 ];
 
 export function PixelRudolph({
@@ -70,15 +70,19 @@ export function PixelRudolph({
 
   return (
     <div className={compact ? "flex items-center gap-3" : "space-y-3"}>
-      <div className={compact ? "relative shrink-0" : "flex flex-col items-center"}>
+      <div
+        className={
+          compact ? "relative shrink-0" : "flex flex-col items-center"
+        }
+      >
         <div className="relative inline-block">
           <button
             type="button"
             onClick={handleBoop}
             title="Don't boop the nose"
             aria-label="Boop Rudolph's glowing red nose"
-            className={`group relative block cursor-pointer border-2 bg-[#100906] p-1.5 shadow-[3px_3px_0_#070402] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 ${
-              isHyped ? "border-[#D9383A]" : "border-[#8C6239]"
+            className={`group relative block cursor-pointer border-2 bg-[#070b17] p-2 shadow-[4px_4px_0_#040710] active:translate-y-[2px] ${
+              isHyped ? "border-[#f43f5e]" : "border-[#3b4d82]"
             }`}
           >
             <svg
@@ -89,86 +93,93 @@ export function PixelRudolph({
               className="block animate-santa-bob"
               aria-hidden="true"
             >
-              {/* Warm studio walnut backdrop */}
-              <rect width="24" height="24" fill="#170E09" />
-              {/* Cozy studio equalizer pips in background */}
-              <rect x="2" y="18" width="1" height="3" fill="#8C6239" opacity="0.45" />
-              <rect x="4" y="19" width="1" height="2" fill="#D9A05B" opacity="0.45" />
-              <rect x="20" y="17" width="1" height="4" fill="#D9383A" opacity={isHyped ? "0.9" : "0.4"} />
-              <rect x="22" y="19" width="1" height="2" fill="#F5B841" opacity="0.45" />
+              {/* Midnight North Pole studio backdrop */}
+              <rect width="24" height="24" fill="#0b1224" />
+              {/* Studio equalizer pips */}
+              <rect x="2" y="18" width="1" height="3" fill="#38bdf8" opacity="0.6" />
+              <rect x="4" y="19" width="1" height="2" fill="#34d399" opacity="0.6" />
+              <rect
+                x="20"
+                y="17"
+                width="1"
+                height="4"
+                fill="#f43f5e"
+                opacity={isHyped ? "1" : "0.55"}
+              />
+              <rect x="22" y="19" width="1" height="2" fill="#fbbf24" opacity="0.65" />
 
               {/* Antlers */}
-              <rect x="4" y="2" width="1" height="3" fill="#7D5132" />
-              <rect x="5" y="4" width="2" height="1" fill="#5A3820" />
-              <rect x="6" y="1" width="1" height="5" fill="#7D5132" />
-              <rect x="7" y="5" width="1" height="2" fill="#5A3820" />
+              <rect x="4" y="2" width="1" height="3" fill="#92400e" />
+              <rect x="5" y="4" width="2" height="1" fill="#78350f" />
+              <rect x="6" y="1" width="1" height="5" fill="#92400e" />
+              <rect x="7" y="5" width="1" height="2" fill="#78350f" />
 
-              <rect x="19" y="2" width="1" height="3" fill="#7D5132" />
-              <rect x="17" y="4" width="2" height="1" fill="#5A3820" />
-              <rect x="17" y="1" width="1" height="5" fill="#7D5132" />
-              <rect x="16" y="5" width="1" height="2" fill="#5A3820" />
+              <rect x="19" y="2" width="1" height="3" fill="#92400e" />
+              <rect x="17" y="4" width="2" height="1" fill="#78350f" />
+              <rect x="17" y="1" width="1" height="5" fill="#92400e" />
+              <rect x="16" y="5" width="1" height="2" fill="#78350f" />
 
-              {/* Brass studio headphones headband */}
-              <rect x="7" y="5" width="10" height="1" fill="#D9A05B" />
-              <rect x="6" y="6" width="1" height="2" fill="#D9A05B" />
-              <rect x="17" y="6" width="1" height="2" fill="#D9A05B" />
+              {/* Frost cyan & gold studio headphones headband */}
+              <rect x="7" y="5" width="10" height="1" fill="#38bdf8" />
+              <rect x="6" y="6" width="1" height="2" fill="#38bdf8" />
+              <rect x="17" y="6" width="1" height="2" fill="#38bdf8" />
 
               {/* Reindeer ears */}
-              <rect x="4" y="8" width="2" height="2" fill="#9A633A" />
-              <rect x="5" y="9" width="1" height="1" fill="#E2B28B" />
-              <rect x="18" y="8" width="2" height="2" fill="#9A633A" />
-              <rect x="18" y="9" width="1" height="1" fill="#E2B28B" />
+              <rect x="4" y="8" width="2" height="2" fill="#a16207" />
+              <rect x="5" y="9" width="1" height="1" fill="#fde68a" />
+              <rect x="18" y="8" width="2" height="2" fill="#a16207" />
+              <rect x="18" y="9" width="1" height="1" fill="#fde68a" />
 
               {/* Headphone ear cups */}
-              <rect x="5" y="10" width="2" height="4" fill="#0B0705" />
-              <rect x="5" y="11" width="1" height="2" fill="#D9383A" />
-              <rect x="17" y="10" width="2" height="4" fill="#0B0705" />
-              <rect x="18" y="11" width="1" height="2" fill="#D9383A" />
+              <rect x="5" y="10" width="2" height="4" fill="#040710" />
+              <rect x="5" y="11" width="1" height="2" fill="#f43f5e" />
+              <rect x="17" y="10" width="2" height="4" fill="#040710" />
+              <rect x="18" y="11" width="1" height="2" fill="#f43f5e" />
 
               {/* Reindeer head */}
-              <rect x="7" y="6" width="10" height="1" fill="#0B0705" />
-              <rect x="7" y="7" width="10" height="7" fill="#A66B40" />
-              <rect x="8" y="7" width="8" height="1" fill="#BC7D4E" />
+              <rect x="7" y="6" width="10" height="1" fill="#040710" />
+              <rect x="7" y="7" width="10" height="7" fill="#b45309" />
+              <rect x="8" y="7" width="8" height="1" fill="#d97706" />
 
               {/* Shifty mischievous side-eye */}
               {mood === "bored" && !isHyped ? (
                 <>
-                  <rect x="8" y="10" width="3" height="1" fill="#0B0705" />
-                  <rect x="13" y="10" width="3" height="1" fill="#0B0705" />
+                  <rect x="8" y="10" width="3" height="1" fill="#040710" />
+                  <rect x="13" y="10" width="3" height="1" fill="#040710" />
                 </>
               ) : (
                 <>
-                  <rect x="8" y="9" width="3" height="2" fill="#F7EAD7" />
-                  <rect x="13" y="9" width="3" height="2" fill="#F7EAD7" />
-                  {/* Side-eye pupils */}
+                  <rect x="8" y="9" width="3" height="2" fill="#f8fafc" />
+                  <rect x="13" y="9" width="3" height="2" fill="#f8fafc" />
                   <rect
                     x={isHyped ? "9" : "10"}
                     y="10"
                     width="1"
                     height="1"
-                    fill="#0B0705"
+                    fill="#040710"
                   />
                   <rect
                     x={isHyped ? "14" : "15"}
                     y="10"
                     width="1"
                     height="1"
-                    fill="#0B0705"
+                    fill="#040710"
                   />
-                  {/* Sly eyebrows */}
-                  <rect x="8" y="8" width="3" height="1" fill="#5A3820" />
-                  <rect x="13" y="8" width="3" height="1" fill="#5A3820" />
+                  <rect x="8" y="8" width="3" height="1" fill="#451a03" />
+                  <rect x="13" y="8" width="3" height="1" fill="#451a03" />
                 </>
               )}
 
               {/* Snout + muzzle */}
-              <rect x="6" y="13" width="12" height="5" fill="#C98D5F" />
-              <rect x="7" y="14" width="10" height="3" fill="#E5C19B" />
-              <rect x="6" y="18" width="12" height="1" fill="#0B0705" />
+              <rect x="6" y="13" width="12" height="5" fill="#d97706" />
+              <rect x="7" y="14" width="10" height="3" fill="#fde68a" />
+              <rect x="6" y="18" width="12" height="1" fill="#040710" />
 
               {/* Cheeky smirk under snout */}
-              <rect x="9" y="16" width="5" height="1" fill="#4A2716" />
-              {isHyped && <rect x="14" y="15" width="1" height="1" fill="#4A2716" />}
+              <rect x="9" y="16" width="5" height="1" fill="#451a03" />
+              {isHyped && (
+                <rect x="14" y="15" width="1" height="1" fill="#451a03" />
+              )}
 
               {/* Glowing Red Pixel Nose Beacon */}
               {isHyped && (
@@ -178,7 +189,7 @@ export function PixelRudolph({
                     y="11"
                     width="6"
                     height="5"
-                    fill="#D9383A"
+                    fill="#f43f5e"
                     opacity="0.35"
                   />
                   <rect
@@ -186,8 +197,8 @@ export function PixelRudolph({
                     y="11"
                     width="4"
                     height="1"
-                    fill="#FF6B6B"
-                    opacity="0.55"
+                    fill="#fda4af"
+                    opacity="0.6"
                   />
                 </>
               )}
@@ -196,7 +207,7 @@ export function PixelRudolph({
                 y="12"
                 width="4"
                 height="3"
-                fill="#D9383A"
+                fill="#e11d48"
                 className="animate-nose-beacon"
               />
               <rect
@@ -204,20 +215,20 @@ export function PixelRudolph({
                 y="12"
                 width="2"
                 height="1"
-                fill={isHyped ? "#FFF3D6" : "#FF7B7B"}
+                fill={isHyped ? "#ffffff" : "#fda4af"}
               />
 
-              {/* Red festive scarf + brass chain */}
-              <rect x="5" y="19" width="14" height="3" fill="#9E2123" />
-              <rect x="6" y="19" width="12" height="1" fill="#D9383A" />
-              <rect x="9" y="20" width="6" height="1" fill="#F5B841" />
-              <rect x="11" y="21" width="2" height="2" fill="#F5B841" />
-              <rect x="4" y="22" width="16" height="2" fill="#261912" />
+              {/* Red scarf + gold chain + midnight jacket */}
+              <rect x="5" y="19" width="14" height="3" fill="#9f1239" />
+              <rect x="6" y="19" width="12" height="1" fill="#f43f5e" />
+              <rect x="9" y="20" width="6" height="1" fill="#fbbf24" />
+              <rect x="11" y="21" width="2" height="2" fill="#fbbf24" />
+              <rect x="4" y="22" width="16" height="2" fill="#192340" />
             </svg>
 
             <span
-              className={`mt-1 block text-center font-pixel text-[9px] uppercase tracking-wider ${
-                isHyped ? "text-[#D9383A]" : "text-[#D9A05B]"
+              className={`mt-1.5 block text-center font-mono text-[12px] font-bold uppercase tracking-wide ${
+                isHyped ? "text-[#f43f5e]" : "text-[#38bdf8]"
               }`}
             >
               {isHyped ? "SNITCH RADAR ON" : "RUDOLPH · STUDIO"}
@@ -233,7 +244,7 @@ export function PixelRudolph({
               {NOSE_SPARKS.map((p, idx) => (
                 <span
                   key={idx}
-                  className="animate-coal-pop absolute h-2 w-2 border border-black"
+                  className="animate-coal-pop absolute h-2 w-2 border border-[#040710]"
                   style={
                     {
                       backgroundColor: p.color,
@@ -249,18 +260,18 @@ export function PixelRudolph({
       </div>
 
       <div className="min-w-0 flex-1 space-y-2.5">
-        <div className="noir-parchment px-3 py-2.5">
+        <div className="noir-parchment px-3.5 py-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-pixel text-[9px] font-bold uppercase text-[#D9383A]">
+            <span className="font-mono text-[12px] font-bold uppercase tracking-wide text-[#e11d48]">
               RUDOLPH THE SNITCH
             </span>
             {boopCount > 0 && (
-              <span className="font-pixel text-[9px] text-[#6B503B]">
+              <span className="font-mono text-[12px] font-semibold text-[#475569]">
                 BOOPS: {boopCount}
               </span>
             )}
           </div>
-          <p className="mt-1 text-xs font-medium leading-relaxed text-[#1A100A]">
+          <p className="mt-1.5 font-mono text-[13px] font-medium leading-[1.5] text-[#0f172a]">
             &ldquo;{displayedLine}&rdquo;
           </p>
         </div>
@@ -269,7 +280,7 @@ export function PixelRudolph({
           <button
             type="button"
             onClick={handleBoop}
-            className="pixel-btn w-full bg-[#D9383A] px-3 py-2 font-pixel text-[10px] font-bold uppercase tracking-wide text-[#F7EAD7] hover:bg-[#E8484A]"
+            className="pixel-btn w-full bg-[#e11d48] px-3 py-2 font-pixel text-[12px] font-bold uppercase text-[#f8fafc] hover:bg-[#f43f5e]"
           >
             DON&apos;T BOOP THE NOSE
           </button>

@@ -6,6 +6,13 @@ import { playClick, playStamp } from "@/lib/sfx";
 import type { PublicRansomCase, StoreCounts } from "@/lib/types";
 import { DissReceipt } from "./DissReceipt";
 import { MockThread } from "./MockThread";
+import {
+  IconCamera,
+  IconPadlock,
+  IconScroll,
+  IconSkull,
+  IconTrophy,
+} from "./PixelIcons";
 import { PixelRudolph, type RudolphMood } from "./PixelRudolph";
 import { PixelSanta, type SantaMood } from "./PixelSanta";
 import { SoundboardStrip } from "./SoundboardStrip";
@@ -263,21 +270,22 @@ export function DossierClient({
 
       {/* Case Banner + Duo Reactions + Telemetry */}
       <section className="noir-card mt-4 p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#8C6239]/50 pb-3">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[#26355e] pb-4">
           <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="font-pixel text-[10px] uppercase text-[#F5B841]">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 font-pixel text-[12px] font-bold uppercase text-[#fbbf24]">
+                <IconScroll size={16} />
                 CASE FILE · {ransom.id} · {ransom.heatLevel} HEAT
               </span>
               <button
                 type="button"
                 onClick={handleCopyDossierLink}
-                className="font-pixel text-[9px] uppercase text-[#4CD4A9] underline decoration-dotted underline-offset-4 hover:text-[#F5B841]"
+                className="font-mono text-[13px] font-bold uppercase text-[#38bdf8] underline decoration-dotted underline-offset-4 hover:text-[#fbbf24]"
               >
                 {copiedLink ? "Link Copied!" : "Copy Public Link"}
               </button>
             </div>
-            <h1 className="mt-1 text-xl font-bold tracking-tight text-[#F7EAD7] sm:text-2xl">
+            <h1 className="mt-2 font-mono text-[20px] font-bold leading-snug text-[#f8fafc] sm:text-[24px]">
               {ransom.goal}
             </h1>
           </div>
@@ -285,10 +293,10 @@ export function DossierClient({
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="noir-card-raised p-3.5">
+          <div className="noir-card-raised p-4">
             <PixelSanta mood={santaMood} defaultLine={santaLine} compact />
           </div>
-          <div className="noir-card-raised p-3.5">
+          <div className="noir-card-raised p-4">
             <PixelRudolph
               mood={rudolphMood}
               defaultLine={rudolphLine}
@@ -300,18 +308,18 @@ export function DossierClient({
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#8C6239]/50 pt-4 sm:grid-cols-3">
-          <div className="noir-inset p-3">
-            <p className="font-pixel text-[9px] uppercase text-[#B8A38C]">
+        <div className="mt-4 grid grid-cols-1 gap-3 border-t-2 border-[#26355e] pt-4 sm:grid-cols-3">
+          <div className="noir-inset p-3.5">
+            <p className="font-mono text-[12px] font-bold uppercase text-[#cbd5e1]">
               Countdown
             </p>
             <p
-              className={`tabular-mono mt-1 font-pixel text-2xl font-bold ${
+              className={`tabular-mono mt-1.5 font-pixel text-[24px] font-bold ${
                 ransom.status === "LEAKED"
-                  ? "text-[#D9383A]"
+                  ? "text-[#f43f5e]"
                   : ransom.status === "CLEARED"
-                  ? "text-[#4CD4A9]"
-                  : "text-[#F5B841]"
+                  ? "text-[#34d399]"
+                  : "text-[#fbbf24]"
               }`}
             >
               {ransom.status === "LOCKED"
@@ -320,40 +328,40 @@ export function DossierClient({
             </p>
           </div>
 
-          <div className="noir-inset p-3">
-            <p className="font-pixel text-[9px] uppercase text-[#B8A38C]">
+          <div className="noir-inset p-3.5">
+            <p className="font-mono text-[12px] font-bold uppercase text-[#cbd5e1]">
               Ransom Stakes
             </p>
-            <p className="mt-1 font-pixel text-lg font-bold text-[#F7EAD7]">
-              {ransom.heatLevel} CONFESSION
+            <p className="mt-1.5 font-pixel text-[16px] font-bold text-[#f8fafc]">
+              {ransom.heatLevel} SECRET
             </p>
-            <p className="mt-0.5 text-[10px] text-[#B8A38C]">
+            <p className="mt-1 font-mono text-[13px] text-[#38bdf8]">
               + Custom AI Diss Track
             </p>
           </div>
 
-          <div className="noir-inset p-3">
+          <div className="noir-inset p-3.5">
             <div className="flex items-center justify-between gap-2">
-              <p className="font-pixel text-[9px] uppercase text-[#B8A38C]">
+              <p className="font-mono text-[12px] font-bold uppercase text-[#cbd5e1]">
                 Witness
               </p>
               <span
-                className={`font-pixel text-[8px] uppercase ${
+                className={`font-mono text-[12px] font-bold uppercase ${
                   ransom.witnessVerified
-                    ? "text-[#4CD4A9]"
-                    : "text-[#F5B841]"
+                    ? "text-[#34d399]"
+                    : "text-[#fbbf24]"
                 }`}
               >
                 {ransom.witnessVerified ? "LIVE VERIFIED" : "SOLO / INVITE"}
               </span>
             </div>
-            <p className="mt-1 text-lg font-bold text-[#F7EAD7]">
+            <p className="mt-1 font-mono text-[18px] font-bold text-[#f8fafc]">
               {witnessCardName}
             </p>
             <button
               type="button"
               onClick={handleCopyWitnessInvite}
-              className="mt-0.5 font-pixel text-[9px] uppercase text-[#4CD4A9] underline underline-offset-2 hover:text-[#F5B841]"
+              className="mt-1 font-mono text-[13px] font-bold text-[#38bdf8] underline underline-offset-2 hover:text-[#fbbf24]"
             >
               {copiedWitness
                 ? "Invite Copied!"
@@ -367,18 +375,20 @@ export function DossierClient({
       {ransom.status === "LOCKED" && (
         <section className="noir-card mt-4 p-5">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
-            <div className="md:col-span-7 md:border-r md:border-dashed md:border-[#8C6239]/60 md:pr-5">
-              <p className="font-pixel text-xs font-bold uppercase text-[#4CD4A9]">
-                Pass · Upload Real Photo Proof (AI Vision Check)
+            <div className="md:col-span-7 md:border-r-2 md:border-dashed md:border-[#3b4d82] md:pr-5">
+              <p className="inline-flex items-center gap-2 font-pixel text-[12px] font-bold uppercase text-[#34d399]">
+                <IconCamera size={16} />
+                Pass · Upload Real Photo Proof
               </p>
-              <p className="mt-1 text-[11px] text-[#B8A38C]">
-                Santa inspects your actual image. Fake or unrelated photos get
-                rejected and mocked.
+              <p className="mt-1.5 font-mono text-[13px] leading-[1.5] text-[#cbd5e1]">
+                Gemini Vision inspects your actual image. Fake or unrelated
+                photos get rejected and mocked.
               </p>
 
-              <div className="mt-3 space-y-2.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <label className="pixel-btn cursor-pointer bg-[#261912] px-3 py-1.5 font-pixel text-[10px] font-bold uppercase text-[#F5B841] hover:bg-[#38251B]">
+              <div className="mt-3.5 space-y-3">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <label className="pixel-btn inline-flex cursor-pointer items-center gap-2 bg-[#192340] px-3.5 py-2 font-mono text-[13px] font-bold uppercase text-[#fbbf24] hover:bg-[#233158]">
+                    <IconCamera size={16} />
                     {proofFileName ? "Swap Photo" : "Upload Real Photo"}
                     <input
                       type="file"
@@ -388,7 +398,7 @@ export function DossierClient({
                     />
                   </label>
                   {proofFileName && (
-                    <span className="truncate text-xs text-[#F7EAD7]">
+                    <span className="truncate font-mono text-[13px] text-[#f8fafc]">
                       {proofFileName}
                     </span>
                   )}
@@ -399,7 +409,7 @@ export function DossierClient({
                   <img
                     src={proofImageDataUrl}
                     alt="Selected proof preview"
-                    className="max-h-36 w-auto border-2 border-[#8C6239] bg-[#100906]"
+                    className="max-h-40 w-auto border-2 border-[#38bdf8] bg-[#070b17]"
                   />
                 )}
 
@@ -407,15 +417,15 @@ export function DossierClient({
                   type="text"
                   value={proofCaption}
                   onChange={(e) => setProofCaption(e.target.value)}
-                  placeholder="Optional note (e.g. Just finished 20 push-ups)"
-                  className="w-full border-2 border-[#8C6239] bg-[#100906] px-3 py-2 text-xs text-[#F7EAD7] placeholder-[#8A7561] outline-none focus:border-[#4CD4A9]"
+                  placeholder="Optional note (e.g. Just finished 30 push-ups)"
+                  className="pixel-input w-full px-3.5 py-2.5 font-mono text-[13px]"
                 />
 
                 <button
                   type="button"
                   disabled={busy !== null}
                   onClick={() => void handleSubmitProof()}
-                  className="pixel-btn bg-[#4CD4A9] px-4 py-2 font-pixel text-[10px] font-bold uppercase text-[#130C08]"
+                  className="pixel-btn bg-[#34d399] px-4 py-2.5 font-pixel text-[12px] font-bold uppercase text-[#040710]"
                 >
                   {busy === "proof"
                     ? "Santa Is Inspecting..."
@@ -426,14 +436,15 @@ export function DossierClient({
 
             <div className="flex flex-col justify-between md:col-span-5">
               <div>
-                <p className="font-pixel text-xs font-bold uppercase text-[#D9383A]">
+                <p className="inline-flex items-center gap-2 font-pixel text-[12px] font-bold uppercase text-[#f43f5e]">
+                  <IconSkull size={16} />
                   Fail · Flake Out Now
                 </p>
-                <p className="mt-2 text-xs leading-relaxed text-[#B8A38C]">
+                <p className="mt-2 font-mono text-[13px] leading-[1.55] text-[#cbd5e1]">
                   Skip the countdown. Unseal the secret, trigger{" "}
                   {ransom.witnessVerified
-                    ? `a live iMessage alert to ${ransom.friendName}`
-                    : `a shareable roast slip for ${ransom.friendName}`}
+                    ? `a live iMessage alert to ${hasNamedFriend ? ransom.friendName : "your witness"}`
+                    : `a shareable roast slip for ${hasNamedFriend ? ransom.friendName : "a friend"}`}
                   , and let Rudolph drop your diss track.
                 </p>
               </div>
@@ -441,8 +452,9 @@ export function DossierClient({
                 type="button"
                 disabled={busy !== null}
                 onClick={() => void handleFail()}
-                className="pixel-btn mt-4 w-full bg-[#D9383A] px-4 py-2.5 font-pixel text-xs font-bold uppercase text-[#F7EAD7] hover:bg-[#E8484A]"
+                className="pixel-btn mt-4 inline-flex w-full items-center justify-center gap-2 bg-[#e11d48] px-4 py-3 font-pixel text-[12px] font-bold uppercase text-[#f8fafc] hover:bg-[#f43f5e]"
               >
+                <IconSkull size={16} />
                 {busy === "fail" ? "Snitching..." : "FLAKE OUT (LEAK IT)"}
               </button>
             </div>
@@ -451,13 +463,13 @@ export function DossierClient({
       )}
 
       {rejectionNotice && ransom.status === "LOCKED" && (
-        <div className="mt-4 border-2 border-[#D9383A] bg-[#D9383A]/15 p-4 text-xs">
-          <p className="font-pixel text-[10px] font-bold uppercase text-[#FF7B7D]">
+        <div className="mt-4 border-2 border-[#f43f5e] bg-[#e11d48]/20 p-4 font-mono text-[13px]">
+          <p className="font-pixel text-[12px] font-bold uppercase text-[#fda4af]">
             PROOF REJECTED · STILL LOCKED
           </p>
-          <p className="mt-1 text-[#F7EAD7]">{rejectionNotice}</p>
+          <p className="mt-1.5 text-[#f8fafc]">{rejectionNotice}</p>
           {ransom.proofResult?.observed && (
-            <p className="mt-1 text-[11px] text-[#B8A38C]">
+            <p className="mt-1 text-[#cbd5e1]">
               Santa saw: {ransom.proofResult.observed}
             </p>
           )}
@@ -465,7 +477,7 @@ export function DossierClient({
       )}
 
       {error && (
-        <p className="mt-4 border-2 border-[#D9383A] bg-[#D9383A]/15 px-4 py-2 text-xs font-bold text-[#F7EAD7]">
+        <p className="mt-4 border-2 border-[#f43f5e] bg-[#e11d48]/20 px-4 py-2.5 font-mono text-[13px] font-bold text-[#f8fafc]">
           {error}
         </p>
       )}
@@ -474,15 +486,16 @@ export function DossierClient({
       <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-7">
           <section className="noir-card p-5">
-            <div className="flex items-center justify-between border-b border-[#8C6239]/50 pb-2">
-              <h2 className="font-pixel text-sm font-bold uppercase text-[#F5B841]">
+            <div className="flex items-center justify-between gap-2 border-b-2 border-[#26355e] pb-2.5">
+              <h2 className="inline-flex items-center gap-2 font-pixel text-[16px] font-bold uppercase text-[#fbbf24]">
+                <IconPadlock size={18} />
                 Confession Vault
               </h2>
               <span
-                className={`border border-black px-2 py-0.5 font-pixel text-[9px] font-bold uppercase ${
+                className={`border-2 border-[#040710] px-2.5 py-0.5 font-mono text-[12px] font-bold uppercase ${
                   ransom.confessionRedacted
-                    ? "bg-[#261912] text-[#F5B841]"
-                    : "bg-[#D9383A] text-[#F7EAD7]"
+                    ? "bg-[#192340] text-[#fbbf24]"
+                    : "bg-[#e11d48] text-[#f8fafc]"
                 }`}
               >
                 {ransom.confessionRedacted ? "SEALED" : "UNSEALED"}
@@ -490,18 +503,18 @@ export function DossierClient({
             </div>
 
             {ransom.confessionRedacted ? (
-              <div className="noir-inset mt-3 border-dashed p-4">
-                <p className="select-none text-sm blur-[5px]">
+              <div className="noir-inset mt-3.5 p-4">
+                <p className="select-none font-mono text-[14px] blur-[5px]">
                   This secret stays locked until the clock hits zero or Flake
                   Out is pressed.
                 </p>
-                <p className="mt-1 font-pixel text-[9px] uppercase text-[#B8A38C]">
+                <p className="mt-2 font-mono text-[12px] font-bold uppercase text-[#38bdf8]">
                   LOCKED UNTIL ZERO OR FAIL
                 </p>
               </div>
             ) : (
-              <div className="noir-parchment mt-3 border-[#D9383A] p-4">
-                <p className="text-base font-bold leading-snug text-[#1A100A]">
+              <div className="noir-parchment mt-3.5 border-[#e11d48] p-4">
+                <p className="font-mono text-[16px] font-bold leading-snug text-[#0f172a]">
                   &ldquo;{ransom.confession}&rdquo;
                 </p>
                 {ransom.confessionImageDataUrl && (
@@ -509,7 +522,7 @@ export function DossierClient({
                   <img
                     src={ransom.confessionImageDataUrl}
                     alt="Unsealed collateral exhibit"
-                    className="mt-3 max-h-56 w-auto border-2 border-[#070402]"
+                    className="mt-3 max-h-56 w-auto border-2 border-[#040710]"
                   />
                 )}
               </div>
@@ -518,7 +531,8 @@ export function DossierClient({
 
           {ransom.status === "CLEARED" && (
             <section className="noir-card p-5">
-              <p className="font-pixel text-xs font-bold uppercase text-[#4CD4A9]">
+              <p className="inline-flex items-center gap-2 font-pixel text-[12px] font-bold uppercase text-[#34d399]">
+                <IconTrophy size={16} />
                 Verified Photo Proof
               </p>
               {ransom.proofImageDataUrl && (
@@ -526,19 +540,19 @@ export function DossierClient({
                 <img
                   src={ransom.proofImageDataUrl}
                   alt="Verified proof"
-                  className="mt-3 max-h-64 w-full border-2 border-[#8C6239] bg-[#100906] object-contain"
+                  className="mt-3 max-h-64 w-full border-2 border-[#38bdf8] bg-[#070b17] object-contain"
                 />
               )}
               {ransom.proofResult?.observed && (
-                <p className="mt-2.5 text-xs text-[#F7EAD7]">
-                  <span className="font-pixel text-[9px] uppercase text-[#4CD4A9]">
+                <p className="mt-3 font-mono text-[13px] text-[#f8fafc]">
+                  <span className="font-bold uppercase text-[#34d399]">
                     SANTA SAW:{" "}
                   </span>
                   {ransom.proofResult.observed}
                 </p>
               )}
               {ransom.proofCaption && (
-                <p className="mt-1 text-xs text-[#B8A38C]">
+                <p className="mt-1.5 font-mono text-[13px] text-[#cbd5e1]">
                   {ransom.proofCaption}
                 </p>
               )}
@@ -546,9 +560,10 @@ export function DossierClient({
           )}
 
           {ransom.status === "LEAKED" && ransom.friendBetrayalText && (
-            <section className="noir-card p-5 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#8C6239]/50 pb-2">
-                <p className="font-pixel text-xs font-bold uppercase text-[#D9383A]">
+            <section className="noir-card p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#26355e] pb-2.5">
+                <p className="inline-flex items-center gap-2 font-pixel text-[12px] font-bold uppercase text-[#f43f5e]">
+                  <IconSkull size={16} />
                   {ransom.witnessVerified
                     ? hasNamedFriend
                       ? `Dispatched to Witness ${ransom.friendName}`
@@ -560,12 +575,12 @@ export function DossierClient({
                 <button
                   type="button"
                   onClick={handleCopyShareableRoast}
-                  className="pixel-btn bg-[#F5B841] px-2.5 py-1 font-pixel text-[9px] font-bold uppercase text-[#130C08]"
+                  className="pixel-btn bg-[#fbbf24] px-3 py-1.5 font-mono text-[12px] font-bold uppercase text-[#040710]"
                 >
                   {copiedRoast ? "Copied Roast!" : "Copy Roast Text"}
                 </button>
               </div>
-              <pre className="noir-inset mt-3 whitespace-pre-wrap p-3 font-mono text-xs leading-relaxed text-[#F7EAD7]">
+              <pre className="noir-inset mt-3.5 whitespace-pre-wrap p-3.5 font-mono text-[13px] leading-[1.55] text-[#f8fafc]">
                 {ransom.friendBetrayalText}
               </pre>
             </section>
@@ -586,16 +601,16 @@ export function DossierClient({
             ownerPhoneMasked={ransom.ownerPhoneMasked}
           />
 
-          <section className="noir-card p-5 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#8C6239]/50 pb-2">
-              <span className="font-pixel text-[11px] font-bold uppercase text-[#F5B841]">
+          <section className="noir-card p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#26355e] pb-2.5">
+              <span className="font-pixel text-[12px] font-bold uppercase text-[#fbbf24]">
                 Witness Protocol
               </span>
-              <span className="font-pixel text-[9px] uppercase text-[#4CD4A9]">
+              <span className="font-mono text-[13px] font-bold uppercase text-[#34d399]">
                 {ransom.witnessCode}
               </span>
             </div>
-            <p className="mt-2.5 leading-relaxed text-[#B8A38C]">
+            <p className="mt-3 font-mono text-[13px] leading-[1.55] text-[#cbd5e1]">
               {ransom.witnessVerified
                 ? `${hasNamedFriend ? ransom.friendName : "Your witness"} verified via iMessage. Real betrayal alerts deliver straight to their chat thread.`
                 : `Solo mode active. To enable live friend snitching, have ${hasNamedFriend ? ransom.friendName : "a friend"} text START then "${ransom.witnessCode}" to ${linqNumber}.`}

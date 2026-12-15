@@ -9,15 +9,36 @@ import type {
   HeatLevel,
   PublicRansomCase,
 } from "@/lib/types";
+import { IconFlame, IconPadlock, IconSpark } from "./PixelIcons";
 import { SealPactModal } from "./SealPactModal";
 
-const DEMO_FORM = {
-  goal: "20 push-ups before midnight",
-  deadlineMinutes: 15 as DeadlineMinutes,
-  heatLevel: "SPICY" as HeatLevel,
-  confession: "I still debug with console.log and tell everyone I'm senior",
-  friendName: "Alex",
-};
+interface PresetCase {
+  label: string;
+  goal: string;
+  deadlineMinutes: DeadlineMinutes;
+  heatLevel: HeatLevel;
+  confession: string;
+  friendName: string;
+}
+
+const QUICK_PRESETS: PresetCase[] = [
+  {
+    label: "New Year's Resolution",
+    goal: "Finish my New Year's resolution: 30 push-ups",
+    deadlineMinutes: 15,
+    heatLevel: "SPICY",
+    confession: "I bought a gym membership in January and only went once for the free smoothie",
+    friendName: "",
+  },
+  {
+    label: "Ship Tonight Demo",
+    goal: "20 push-ups before midnight",
+    deadlineMinutes: 15,
+    heatLevel: "SPICY",
+    confession: "I still debug with console.log and tell everyone I'm senior",
+    friendName: "Alex",
+  },
+];
 
 const DEADLINES: Array<{ value: DeadlineMinutes; label: string }> = [
   { value: 1, label: "1m" },
@@ -47,32 +68,32 @@ function computeDamageTier(heat: HeatLevel, confessionLen: number) {
       return {
         blocks: 12,
         label: "TOTAL RUIN",
-        barColor: "bg-[#D9383A]",
-        textColor: "text-[#FF7B7D]",
+        barColor: "bg-[#f43f5e]",
+        textColor: "text-[#fda4af]",
         shake: true,
       };
     case 3:
       return {
         blocks: 9,
         label: "SOCIAL SUICIDE",
-        barColor: "bg-[#E67E22]",
-        textColor: "text-[#F5B841]",
+        barColor: "bg-[#fb923c]",
+        textColor: "text-[#fbbf24]",
         shake: false,
       };
     case 2:
       return {
         blocks: 6,
         label: "FRIENDSHIP RISK",
-        barColor: "bg-[#F2A93B]",
-        textColor: "text-[#F5B841]",
+        barColor: "bg-[#fbbf24]",
+        textColor: "text-[#fbbf24]",
         shake: false,
       };
     default:
       return {
         blocks: 3,
         label: "MILD REGRET",
-        barColor: "bg-[#4CD4A9]",
-        textColor: "text-[#4CD4A9]",
+        barColor: "bg-[#34d399]",
+        textColor: "text-[#34d399]",
         shake: false,
       };
   }
@@ -107,15 +128,15 @@ export function RansomForm({
     setHeatLevel(next);
   };
 
-  const handleFillDemo = () => {
+  const handleApplyPreset = (preset: PresetCase) => {
     playClick();
-    setGoal(DEMO_FORM.goal);
-    setDeadlineMinutes(DEMO_FORM.deadlineMinutes);
-    setHeatLevel(DEMO_FORM.heatLevel);
-    setConfession(DEMO_FORM.confession);
-    setFriendName(DEMO_FORM.friendName);
+    setGoal(preset.goal);
+    setDeadlineMinutes(preset.deadlineMinutes);
+    setHeatLevel(preset.heatLevel);
+    setConfession(preset.confession);
+    setFriendName(preset.friendName);
     setError(null);
-    onSeverityRise?.("SPICY");
+    onSeverityRise?.(preset.heatLevel);
   };
 
   const handleImagePick = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -141,7 +162,7 @@ export function RansomForm({
     setError(null);
 
     if (!goal.trim()) {
-      setError("Name the promise you claim you'll finish.");
+      setError("Name the promise or New Year's resolution you claim you'll finish.");
       return;
     }
     if (!confession.trim()) {
@@ -187,49 +208,56 @@ export function RansomForm({
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-pixel text-base font-bold uppercase text-[#F7EAD7]">
+          <h2 className="inline-flex items-center gap-2 font-pixel text-[16px] font-bold uppercase text-[#f8fafc]">
+            <IconPadlock size={18} />
             Seal a Social Ransom
           </h2>
-          <p className="mt-0.5 text-xs text-[#B8A38C]">
-            Risk a real secret + an AI Diss Track. Zero wallet or sign-in.
+          <p className="mt-1 font-mono text-[13px] text-[#cbd5e1]">
+            Lock a deadline or New Year&apos;s resolution + secret. Zero wallet or sign-in.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleFillDemo}
-          className="pixel-btn bg-[#F5B841] px-3 py-1.5 font-pixel text-[10px] font-bold uppercase text-[#130C08] hover:bg-[#FFC95E]"
-        >
-          FILL DEMO
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {QUICK_PRESETS.map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => handleApplyPreset(preset)}
+              className="pixel-btn inline-flex items-center gap-1.5 bg-[#fbbf24] px-3 py-1.5 font-mono text-[12px] font-bold uppercase text-[#040710] hover:bg-[#fcd34d]"
+            >
+              <IconSpark size={14} />
+              {preset.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <form onSubmit={handleSealPact} className="mt-3.5 space-y-3.5">
+      <form onSubmit={handleSealPact} className="mt-4 space-y-4">
         <div>
           <label
             htmlFor="ransom-goal"
-            className="block font-pixel text-[10px] font-bold uppercase text-[#D9A05B]"
+            className="block font-mono text-[13px] font-bold uppercase text-[#38bdf8]"
           >
-            Your Promise
+            Your Promise or New Year&apos;s Resolution
           </label>
           <input
             id="ransom-goal"
             type="text"
             value={goal}
             onChange={(e) => setGoal(e.target.value)}
-            placeholder="20 push-ups before midnight"
-            className="mt-1 w-full border-2 border-[#8C6239] bg-[#100906] px-3 py-2 text-xs text-[#F7EAD7] placeholder-[#8A7561] outline-none focus:border-[#F5B841]"
+            placeholder="Finish my New Year's resolution: 30 push-ups"
+            className="pixel-input mt-1.5 w-full px-3.5 py-2.5 font-mono text-[14px]"
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div>
-            <span className="block font-pixel text-[10px] font-bold uppercase text-[#D9A05B]">
+            <span className="block font-mono text-[13px] font-bold uppercase text-[#38bdf8]">
               Countdown
             </span>
-            <div className="mt-1 grid grid-cols-3 gap-1.5">
+            <div className="mt-1.5 grid grid-cols-3 gap-2">
               {DEADLINES.map((d) => (
                 <button
                   key={d.value}
@@ -238,10 +266,10 @@ export function RansomForm({
                     playClick();
                     setDeadlineMinutes(d.value);
                   }}
-                  className={`pixel-btn py-1.5 font-pixel text-[11px] font-bold uppercase ${
+                  className={`pixel-btn py-2 font-pixel text-[12px] font-bold uppercase ${
                     deadlineMinutes === d.value
-                      ? "bg-[#F5B841] text-[#130C08]"
-                      : "bg-[#261912] text-[#F7EAD7]"
+                      ? "bg-[#38bdf8] text-[#040710]"
+                      : "bg-[#192340] text-[#f8fafc]"
                   }`}
                 >
                   {d.label}
@@ -251,23 +279,23 @@ export function RansomForm({
           </div>
 
           <div>
-            <span className="block font-pixel text-[10px] font-bold uppercase text-[#D9A05B]">
+            <span className="block font-mono text-[13px] font-bold uppercase text-[#38bdf8]">
               Confession Heat
             </span>
-            <div className="mt-1 grid grid-cols-3 gap-1.5">
+            <div className="mt-1.5 grid grid-cols-3 gap-2">
               {HEAT_LEVELS.map((h) => (
                 <button
                   key={h.value}
                   type="button"
                   onClick={() => handleHeatSelect(h.value)}
-                  className={`pixel-btn py-1.5 font-pixel text-[10px] font-bold uppercase ${
+                  className={`pixel-btn py-2 font-mono text-[12px] font-bold uppercase ${
                     heatLevel === h.value
                       ? h.value === "NUCLEAR"
-                        ? "bg-[#D9383A] text-[#F7EAD7]"
+                        ? "bg-[#e11d48] text-[#f8fafc]"
                         : h.value === "SPICY"
-                        ? "bg-[#F2A93B] text-[#130C08]"
-                        : "bg-[#4CD4A9] text-[#130C08]"
-                      : "bg-[#261912] text-[#F7EAD7]"
+                        ? "bg-[#fbbf24] text-[#040710]"
+                        : "bg-[#34d399] text-[#040710]"
+                      : "bg-[#192340] text-[#f8fafc]"
                   }`}
                 >
                   {h.label}
@@ -278,15 +306,15 @@ export function RansomForm({
         </div>
 
         <div>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <label
               htmlFor="ransom-confession"
-              className="font-pixel text-[10px] font-bold uppercase text-[#D9A05B]"
+              className="font-mono text-[13px] font-bold uppercase text-[#38bdf8]"
             >
               Sealed Confession (Exposed on Fail)
             </label>
-            <label className="cursor-pointer font-pixel text-[9px] uppercase text-[#F5B841] underline underline-offset-2 hover:text-[#F7EAD7]">
-              {confessionImageName ? "Swap Photo" : "+ Silly Photo"}
+            <label className="cursor-pointer font-mono text-[12px] font-bold uppercase text-[#fbbf24] underline underline-offset-4 hover:text-[#f8fafc]">
+              {confessionImageName ? "Swap Photo" : "+ Attach Silly Photo"}
               <input
                 type="file"
                 accept="image/*"
@@ -301,10 +329,10 @@ export function RansomForm({
             value={confession}
             onChange={(e) => setConfession(e.target.value)}
             placeholder="I still debug with console.log and tell everyone I'm senior"
-            className="mt-1 w-full resize-none border-2 border-[#8C6239] bg-[#100906] px-3 py-2 text-xs text-[#F7EAD7] placeholder-[#8A7561] outline-none focus:border-[#F5B841]"
+            className="pixel-input mt-1.5 w-full resize-none px-3.5 py-2.5 font-mono text-[14px]"
           />
           {confessionImageDataUrl && (
-            <div className="mt-1.5 flex items-center justify-between border border-dashed border-[#8C6239] bg-[#100906] px-2.5 py-1 text-[11px] text-[#B8A38C]">
+            <div className="noir-inset mt-2 flex items-center justify-between px-3 py-1.5 font-mono text-[13px] text-[#34d399]">
               <span className="truncate">ATTACHED: {confessionImageName}</span>
               <button
                 type="button"
@@ -312,7 +340,7 @@ export function RansomForm({
                   setConfessionImageDataUrl(undefined);
                   setConfessionImageName("");
                 }}
-                className="ml-2 font-pixel text-[9px] text-[#D9383A] underline"
+                className="ml-2 font-bold uppercase text-[#f43f5e] underline"
               >
                 Remove
               </button>
@@ -323,7 +351,7 @@ export function RansomForm({
         <div>
           <label
             htmlFor="friend-name"
-            className="block font-pixel text-[10px] font-bold uppercase text-[#B8A38C]"
+            className="block font-mono text-[13px] font-bold uppercase text-[#cbd5e1]"
           >
             Witness Name (Optional Live Join Code Generated After Seal)
           </label>
@@ -333,31 +361,32 @@ export function RansomForm({
             value={friendName}
             onChange={(e) => setFriendName(e.target.value)}
             placeholder="Optional (e.g. Maya)"
-            className="mt-1 w-full border-2 border-[#8C6239] bg-[#100906] px-3 py-2 text-xs text-[#F7EAD7] placeholder-[#8A7561] outline-none focus:border-[#F5B841]"
+            className="pixel-input mt-1.5 w-full px-3.5 py-2.5 font-mono text-[14px]"
           />
         </div>
 
-        {/* Reactive Confession Damage Meter */}
-        <div className="border-2 border-[#5A3C22] bg-[#100906] px-3 py-2">
+        {/* Reactive 32-Bit Confession Damage Meter */}
+        <div className="noir-inset px-3.5 py-2.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-pixel text-[9px] font-bold uppercase text-[#B8A38C]">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[12px] font-bold uppercase text-[#cbd5e1]">
+              <IconFlame size={15} />
               Damage Meter
             </span>
             <span
-              className={`font-pixel text-[10px] font-bold uppercase ${damage.textColor}`}
+              className={`font-pixel text-[12px] font-bold uppercase ${damage.textColor}`}
             >
               {damage.label}
             </span>
           </div>
           <div
-            className="mt-1.5 grid grid-cols-12 gap-1"
+            className="mt-2 grid grid-cols-12 gap-1.5"
             aria-label={`Damage meter: ${damage.label}`}
           >
             {Array.from({ length: 12 }).map((_, idx) => (
               <span
                 key={idx}
-                className={`h-2 border border-[#070402] transition-colors ${
-                  idx < damage.blocks ? damage.barColor : "bg-[#261912]"
+                className={`h-2.5 border border-[#040710] transition-colors ${
+                  idx < damage.blocks ? damage.barColor : "bg-[#192340]"
                 }`}
               />
             ))}
@@ -365,7 +394,7 @@ export function RansomForm({
         </div>
 
         {error && (
-          <p className="border-2 border-[#D9383A] bg-[#D9383A]/15 px-3 py-1.5 text-xs font-bold text-[#F7EAD7]">
+          <p className="border-2 border-[#f43f5e] bg-[#e11d48]/20 px-3.5 py-2 font-mono text-[13px] font-bold text-[#f8fafc]">
             {error}
           </p>
         )}
@@ -373,10 +402,11 @@ export function RansomForm({
         <button
           type="submit"
           disabled={submitting}
-          className={`pixel-btn w-full bg-[#D9383A] px-4 py-3 font-pixel text-xs font-bold uppercase tracking-wider text-[#F7EAD7] hover:bg-[#E8484A] ${
+          className={`pixel-btn inline-flex w-full items-center justify-center gap-2 bg-[#e11d48] px-4 py-3 font-pixel text-[12px] font-bold uppercase text-[#f8fafc] hover:bg-[#f43f5e] ${
             damage.shake ? "animate-danger-shake" : ""
           }`}
         >
+          <IconPadlock size={16} />
           {submitting
             ? "Sealing Secret..."
             : `SEAL ${heatLevel} PACT (NO BACKING OUT)`}

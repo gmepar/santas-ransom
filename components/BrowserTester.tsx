@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { saveClientRansom } from "@/lib/clientCache";
 import { playClick, playLockSol, playStamp } from "@/lib/sfx";
 import type { BrainResponse } from "@/lib/types";
+import { IconCamera, IconMessage, IconSkull } from "./PixelIcons";
 
 interface TesterLine {
   id: string;
@@ -174,7 +175,6 @@ export function BrowserTester({
       if (typeof reader.result === "string") {
         const dataUrl = reader.result;
         setError(null);
-        // If a pact is already locked, verify the uploaded photo immediately!
         if (stage === "locked") {
           void sendMessage(input || `PROOF (${file.name})`, {
             photoDataUrl: dataUrl,
@@ -207,56 +207,58 @@ export function BrowserTester({
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-pixel text-base font-bold uppercase text-[#F7EAD7]">
+          <h2 className="inline-flex items-center gap-2 font-pixel text-[16px] font-bold uppercase text-[#f8fafc]">
+            <IconMessage size={18} />
             Santa&apos;s Hot Line
           </h2>
-          <p className="mt-0.5 text-xs text-[#B8A38C]">
-            Talk naturally or upload a real photo for Santa&apos;s Vision check.
+          <p className="mt-1 font-mono text-[13px] text-[#cbd5e1]">
+            Chat naturally or upload a real photo for Gemini Vision verification.
           </p>
         </div>
 
         <a
           href={smsHref}
-          className="pixel-btn inline-flex items-center gap-1.5 bg-[#D9383A] px-2.5 py-1.5 font-pixel text-[10px] font-bold uppercase text-[#F7EAD7]"
+          className="pixel-btn inline-flex items-center gap-2 bg-[#e11d48] px-3 py-1.5 font-mono text-[12px] font-bold uppercase text-[#f8fafc]"
         >
           Text on Phone
           {linqLive && (
-            <span className="border border-black bg-[#130C08] px-1 text-[9px] text-[#F5B841]">
+            <span className="border-2 border-[#040710] bg-[#0a0f1e] px-1.5 py-0.5 text-[12px] text-[#fbbf24]">
               {linqNumber}
             </span>
           )}
         </a>
       </div>
 
-      {/* Warm Recessed Terminal Chat Viewport */}
+      {/* Sunken 32-Bit Terminal Chat Viewport */}
       <div
         ref={scrollRef}
-        className="noir-inset mt-3.5 h-52 overflow-y-auto p-3 text-xs"
+        className="noir-inset mt-4 h-56 overflow-y-auto p-3.5"
       >
         {lines.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-center">
-            <p className="font-pixel text-xs uppercase text-[#F5B841]">
+            <p className="font-pixel text-[12px] font-bold uppercase text-[#38bdf8]">
               SANTA IS WATCHING · LINE OPEN
             </p>
-            <p className="mt-1.5 max-w-md text-xs text-[#B8A38C]">
-              Hit <strong className="text-[#F7EAD7]">DARE TO START</strong>{" "}
-              below or type a real promise + secret in plain English.
+            <p className="mt-2 max-w-md font-mono text-[13px] leading-[1.5] text-[#cbd5e1]">
+              Hit <strong className="text-[#fbbf24]">DARE TO START</strong>{" "}
+              below or type a deadline or New Year&apos;s resolution + secret in
+              plain English.
             </p>
           </div>
         ) : (
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {lines.map((line) => (
               <div
                 key={line.id}
-                className={`border-2 border-[#070402] p-2.5 shadow-[2px_2px_0_#070402] ${
+                className={`border-2 border-[#040710] p-3 shadow-[3px_3px_0_#040710] ${
                   line.role === "you"
-                    ? "ml-8 bg-[#F2A93B] text-[#130C08]"
-                    : "mr-8 bg-[#F7EAD7] text-[#1A100A]"
+                    ? "ml-6 bg-[#38bdf8] text-[#040710]"
+                    : "mr-6 bg-[#f1f5f9] text-[#0f172a]"
                 }`}
               >
-                <p className="font-pixel text-[9px] font-bold uppercase tracking-wider opacity-75">
+                <p className="font-mono text-[12px] font-bold uppercase tracking-wide opacity-80">
                   {line.role === "you" ? "YOU" : "SANTA"}
                 </p>
                 {line.imagePreview && (
@@ -264,17 +266,17 @@ export function BrowserTester({
                   <img
                     src={line.imagePreview}
                     alt="Uploaded proof"
-                    className="mt-1.5 max-h-28 w-auto border border-black"
+                    className="mt-2 max-h-28 w-auto border-2 border-[#040710]"
                   />
                 )}
-                <p className="mt-1 whitespace-pre-wrap leading-relaxed">
+                <p className="mt-1 whitespace-pre-wrap font-mono text-[13px] leading-[1.5]">
                   {line.text}
                 </p>
                 {line.dossierUrl && (
-                  <div className="mt-2 border-t border-dashed border-black/30 pt-1.5">
+                  <div className="mt-2.5 border-t-2 border-dashed border-[#0f172a]/25 pt-2">
                     <Link
                       href={line.dossierUrl}
-                      className="font-pixel text-[10px] font-bold uppercase text-[#D9383A] underline underline-offset-4 hover:text-[#130C08]"
+                      className="font-pixel text-[12px] font-bold uppercase text-[#e11d48] underline underline-offset-4 hover:text-[#040710]"
                     >
                       Open Case {line.ransomId} -&gt;
                     </Link>
@@ -296,18 +298,18 @@ export function BrowserTester({
       />
 
       {/* Progressive Disclosure Actions */}
-      <div className="mt-3">
+      <div className="mt-3.5">
         {stage === "idle" && (
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <button
               type="button"
               disabled={busy}
               onClick={() => void sendMessage("START")}
-              className="pixel-btn w-full bg-[#F5B841] px-4 py-2.5 font-pixel text-xs font-bold uppercase tracking-wider text-[#130C08] hover:bg-[#FFC95E]"
+              className="pixel-btn w-full bg-[#fbbf24] px-4 py-3 font-pixel text-[12px] font-bold uppercase text-[#040710] hover:bg-[#fcd34d]"
             >
               {busy ? "Dialing North Pole..." : "DARE TO START"}
             </button>
-            <p className="text-center text-[11px] text-[#B8A38C]">
+            <p className="text-center font-mono text-[13px] text-[#cbd5e1]">
               Or chicken out.
             </p>
           </div>
@@ -318,36 +320,38 @@ export function BrowserTester({
             type="button"
             disabled={busy}
             onClick={() => void sendMessage("DEMO")}
-            className="pixel-btn w-full bg-[#F5B841] px-4 py-2.5 font-pixel text-xs font-bold uppercase tracking-wider text-[#130C08] hover:bg-[#FFC95E]"
+            className="pixel-btn w-full bg-[#fbbf24] px-4 py-3 font-pixel text-[12px] font-bold uppercase text-[#040710] hover:bg-[#fcd34d]"
           >
             {busy ? "Sealing Secret..." : "SEAL DEMO PACT (SPICY · 15M)"}
           </button>
         )}
 
         {stage === "locked" && (
-          <div className="space-y-2">
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => fileInputRef.current?.click()}
-                className="pixel-btn bg-[#4CD4A9] px-3 py-2.5 font-pixel text-[10px] font-bold uppercase text-[#130C08]"
+                className="pixel-btn inline-flex items-center justify-center gap-2 bg-[#34d399] px-3 py-2.5 font-pixel text-[12px] font-bold uppercase text-[#040710]"
               >
-                {busy ? "Inspecting Photo..." : "UPLOAD PHOTO PROOF"}
+                <IconCamera size={16} />
+                {busy ? "Inspecting..." : "UPLOAD PROOF"}
               </button>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => void sendMessage("FAIL")}
-                className="pixel-btn bg-[#D9383A] px-3 py-2.5 font-pixel text-[10px] font-bold uppercase text-[#F7EAD7]"
+                className="pixel-btn inline-flex items-center justify-center gap-2 bg-[#e11d48] px-3 py-2.5 font-pixel text-[12px] font-bold uppercase text-[#f8fafc]"
               >
-                {busy ? "Snitching..." : "FLAKE OUT (LEAK IT)"}
+                <IconSkull size={16} />
+                {busy ? "Snitching..." : "FLAKE OUT"}
               </button>
             </div>
             {activeDossierUrl && (
               <Link
                 href={activeDossierUrl}
-                className="pixel-btn block w-full bg-[#261912] px-3 py-2 text-center font-pixel text-[10px] font-bold uppercase text-[#F5B841]"
+                className="pixel-btn block w-full bg-[#192340] px-3 py-2.5 text-center font-mono text-[13px] font-bold uppercase text-[#38bdf8]"
               >
                 Open Live Dossier {activeRansomId} -&gt;
               </Link>
@@ -356,19 +360,19 @@ export function BrowserTester({
         )}
 
         {stage === "resolved" && (
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {activeDossierUrl && (
               <Link
                 href={activeDossierUrl}
-                className="pixel-btn block bg-[#F5B841] px-3 py-2.5 text-center font-pixel text-[10px] font-bold uppercase text-[#130C08]"
+                className="pixel-btn block bg-[#fbbf24] px-3 py-2.5 text-center font-pixel text-[12px] font-bold uppercase text-[#040710]"
               >
-                Inspect Dossier {activeRansomId} -&gt;
+                Inspect {activeRansomId} -&gt;
               </Link>
             )}
             <button
               type="button"
               onClick={handleReset}
-              className="pixel-btn bg-[#261912] px-3 py-2.5 font-pixel text-[10px] font-bold uppercase text-[#F7EAD7]"
+              className="pixel-btn bg-[#192340] px-3 py-2.5 font-mono text-[13px] font-bold uppercase text-[#f8fafc]"
             >
               Double Down (New Test)
             </button>
@@ -377,7 +381,7 @@ export function BrowserTester({
       </div>
 
       {pendingPhotoName && (
-        <div className="mt-2 flex items-center justify-between border border-dashed border-[#8C6239] bg-[#100906] px-2.5 py-1 text-[11px] text-[#4CD4A9]">
+        <div className="noir-inset mt-2.5 flex items-center justify-between px-3 py-1.5 font-mono text-[13px] text-[#34d399]">
           <span className="truncate">ATTACHED: {pendingPhotoName}</span>
           <button
             type="button"
@@ -385,7 +389,7 @@ export function BrowserTester({
               setPendingPhotoUrl(undefined);
               setPendingPhotoName("");
             }}
-            className="ml-2 font-pixel text-[9px] text-[#D9383A] underline"
+            className="ml-2 font-bold uppercase text-[#f43f5e] underline"
           >
             Remove
           </button>
@@ -393,32 +397,33 @@ export function BrowserTester({
       )}
 
       {error && (
-        <p className="mt-2 border-2 border-[#D9383A] bg-[#D9383A]/15 px-3 py-1.5 text-xs font-bold text-[#F7EAD7]">
+        <p className="mt-2.5 border-2 border-[#f43f5e] bg-[#e11d48]/20 px-3.5 py-2 font-mono text-[13px] font-bold text-[#f8fafc]">
           {error}
         </p>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-3 flex gap-2">
+      <form onSubmit={handleSubmit} className="mt-3.5 flex gap-2">
         <button
           type="button"
           disabled={busy}
           onClick={() => fileInputRef.current?.click()}
           title="Attach photo proof"
-          className="pixel-btn bg-[#261912] px-2.5 py-2 font-pixel text-[10px] font-bold uppercase text-[#4CD4A9] hover:text-[#F5B841]"
+          className="pixel-btn inline-flex items-center gap-1.5 bg-[#192340] px-3 py-2 font-mono text-[13px] font-bold uppercase text-[#34d399] hover:text-[#fbbf24]"
         >
-          +IMG
+          <IconCamera size={16} />
+          IMG
         </button>
         <input
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="e.g. 30 push-ups in 15m, if I fail tell Alex my secret..."
-          className="flex-1 border-2 border-[#8C6239] bg-[#100906] px-3 py-2 text-xs text-[#F7EAD7] placeholder-[#8A7561] outline-none focus:border-[#F5B841]"
+          placeholder="e.g. Finish my New Year's resolution in 15m, if I fail tell Maya..."
+          className="pixel-input flex-1 px-3.5 py-2 font-mono text-[13px]"
         />
         <button
           type="submit"
           disabled={busy || (!input.trim() && !pendingPhotoUrl)}
-          className="pixel-btn bg-[#261912] px-4 py-2 font-pixel text-[11px] font-bold uppercase text-[#F5B841] hover:bg-[#38251B]"
+          className="pixel-btn bg-[#192340] px-4 py-2 font-pixel text-[12px] font-bold uppercase text-[#fbbf24] hover:bg-[#233158]"
         >
           {busy ? "..." : "Send"}
         </button>

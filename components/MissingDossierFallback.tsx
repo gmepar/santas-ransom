@@ -73,10 +73,10 @@ export function MissingDossierFallback({
           defaultLine={`Case ${id} vanished in a server cold start. Sign a fresh pact or inspect one of the live files below.`}
         />
 
-        <div className="mt-5 flex flex-wrap gap-2 border-t border-[#8C6239]/50 pt-4">
+        <div className="mt-5 flex flex-wrap gap-2 border-t-2 border-[#26355e] pt-4">
           <Link
             href="/"
-            className="pixel-btn bg-[#F5B841] px-4 py-2.5 font-pixel text-xs font-bold uppercase text-[#130C08]"
+            className="pixel-btn bg-[#fbbf24] px-4 py-2.5 font-pixel text-[12px] font-bold uppercase text-[#040710]"
           >
             Back to North Pole HQ
           </Link>
@@ -84,24 +84,24 @@ export function MissingDossierFallback({
 
         {seededRansoms.length > 0 && (
           <div className="mt-6">
-            <p className="font-pixel text-[10px] uppercase text-[#D9A05B]">
-              Live Demo Cases
+            <p className="font-pixel text-[12px] font-bold uppercase text-[#38bdf8]">
+              Live Case Files
             </p>
             <div className="mt-3 space-y-2.5">
               {seededRansoms.map((item) => (
                 <Link
                   key={item.id}
                   href={`/ransom/${item.id}`}
-                  className="noir-card-raised flex flex-wrap items-center justify-between gap-3 p-3.5 hover:border-[#F5B841]"
+                  className="noir-card-raised flex flex-wrap items-center justify-between gap-3 p-4 hover:border-[#38bdf8]"
                 >
                   <div>
-                    <p className="text-[11px] text-[#B8A38C]">
-                      <span className="font-pixel text-[#F5B841]">
+                    <p className="font-mono text-[13px] text-[#cbd5e1]">
+                      <span className="font-pixel text-[12px] font-bold text-[#fbbf24]">
                         {item.id}
                       </span>{" "}
                       · {item.heatLevel} HEAT
                     </p>
-                    <p className="text-sm font-bold text-[#F7EAD7]">
+                    <p className="mt-1 font-mono text-[14px] font-bold text-[#f8fafc]">
                       {item.goal}
                     </p>
                   </div>

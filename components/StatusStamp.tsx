@@ -1,4 +1,5 @@
 import type { RansomStatus } from "@/lib/types";
+import { IconPadlock, IconSkull, IconTrophy } from "./PixelIcons";
 
 interface StatusStampProps {
   status: RansomStatus;
@@ -8,20 +9,27 @@ interface StatusStampProps {
 export function StatusStamp({ status, size = "md" }: StatusStampProps) {
   const toneClass =
     status === "CLEARED"
-      ? "bg-[#4CD4A9] text-[#130C08] -rotate-2"
+      ? "bg-[#34d399] text-[#040710]"
       : status === "LEAKED"
-      ? "bg-[#D9383A] text-[#F7EAD7] rotate-2"
-      : "bg-[#F5B841] text-[#130C08] -rotate-1";
+      ? "bg-[#e11d48] text-[#f8fafc]"
+      : "bg-[#fbbf24] text-[#040710]";
 
   const sizeClass =
-    size === "sm"
-      ? "text-[9px] px-2 py-0.5"
-      : size === "lg"
-      ? "text-sm px-3 py-1"
-      : "text-[10px] px-2.5 py-1";
+    size === "lg"
+      ? "text-[16px] px-3.5 py-1.5"
+      : "text-[12px] px-2.5 py-1";
+
+  const iconSize = size === "lg" ? 16 : 14;
 
   return (
     <span className={`pixel-stamp ${toneClass} ${sizeClass}`}>
+      {status === "CLEARED" ? (
+        <IconTrophy size={iconSize} />
+      ) : status === "LEAKED" ? (
+        <IconSkull size={iconSize} />
+      ) : (
+        <IconPadlock size={iconSize} />
+      )}
       {status}
     </span>
   );
