@@ -114,14 +114,14 @@ export function buildFallbackBars(params: {
     : "the group chat";
 
   return [
-    `Clock hit zero on "${goalShort}", zero proof sitting in the thread,`,
-    `Talked big on a ${params.heatLevel.toLowerCase()} pact, then folded right back into bed.`,
-    `North Pole wiretap never blinks, Rudolph bounced the beat for ${friend},`,
-    `You swore you had discipline, left an excuse in the chat in the end.`,
-    `Unsealed the envelope clean, read the secret right out of your file:`,
-    `"${confShort}", yeah, we blasted that straight down the dial.`,
-    `No chimney, no mercy, just bells and a LEAKED stamp in red ink,`,
-    `Keep your next promise on time, before ${friend} shares this link.`,
+    `The clock hit zero on ${goalShort}, and not a single photo showed up.`,
+    `You talked real big on a ${params.heatLevel.toLowerCase()} pact, then folded before the night warmed up.`,
+    `North Pole wiretap never blinks, and Rudolph just bounced the beat for ${friend}.`,
+    `Swore you had real discipline, then handed me an excuse at the bitter end.`,
+    `So I cracked the wax seal open and read your own confession out loud.`,
+    `${confShort}. Yeah, we just aired that straight to the crowd.`,
+    `No chimney and no mercy, just sleigh bells and a red stamp in fresh ink.`,
+    `Keep your next promise on time, before ${friend} forwards this link!`,
   ];
 }
 

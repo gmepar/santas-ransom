@@ -360,7 +360,7 @@ export async function generateDissTrackWithGemini(params: {
 
   const namedFriend = isNamedFriend(params.friendName);
   const prompt = [
-    "You are Santa and Rudolph the Reindeer dropping a ruthless, funny hip-hop diss track on someone who flaked on a social accountability deadline.",
+    "You are a gravelly, witty late-night noir Santa and Rudolph the Reindeer performing a rhythmic spoken-word comedic roast over a slow 92 BPM beat for someone who flaked on their deadline.",
     `Missed goal: "${params.goal}"`,
     `Heat level: ${params.heatLevel}`,
     `Unsealed confession: "${params.confession}"`,
@@ -368,15 +368,19 @@ export async function generateDissTrackWithGemini(params: {
       ? `Witness friend: "${params.friendName}"`
       : "Witness friend: none named (roast them to their friends/group chat generally; do not invent a person's name)",
     namedFriend
-      ? "Write a tight, genuinely funny 8-bar rap verse roasting the EXACT missed goal and the EXACT confession, with a shoutout to Rudolph on the beat and the friend witness."
-      : "Write a tight, genuinely funny 8-bar rap verse roasting the EXACT missed goal and the EXACT confession, with a shoutout to Rudolph on the beat and the group chat.",
-    "Rules: strictly 6 to 8 punchy rhyming bars, dry clever humor, zero emojis, zero generic AI clichés, safe for a hackathon demo (roast the procrastination and confession, no slurs or hate).",
+      ? "Write 6 to 8 short, conversational spoken-word roast bars that naturally roast the missed goal and confession, with a smooth shoutout to Rudolph on the beat and the friend witness."
+      : "Write 6 to 8 short, conversational spoken-word roast bars that naturally roast the missed goal and confession, with a smooth shoutout to Rudolph on the beat and the group chat.",
+    "Voice-delivery rules (critical for natural TTS cadence):",
+    "- Keep each bar tight (8 to 14 words) with rhythmic flow and natural conversational contractions.",
+    "- End every bar with crisp punctuation (period, exclamation mark, or question mark) instead of trailing commas so the speaker pauses cleanly between punchlines.",
+    "- Do NOT wrap phrases in nested quotation marks, do NOT use ALL-CAPS shouty words like LEAKED, and do NOT use em dashes, emojis, or generic AI cliches.",
+    "- Keep humor dry, clever, and safe for a hackathon demo (roast procrastination and the confession, no slurs or hate).",
     'Return strict JSON: { "title": string (short uppercase track title), "bars": string[] }',
   ].join("\n");
 
   const result = await callGeminiJson<{ title?: string; bars?: string[] }>(
     [{ text: prompt }],
-    5000
+    6500
   );
 
   if (!result || !Array.isArray(result.bars)) return null;

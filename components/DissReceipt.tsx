@@ -31,10 +31,11 @@ export function DissReceipt({
   const [audioError, setAudioError] = useState<string | null>(null);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const beatBusRef = useRef<GainNode | null>(null);
   const beatTimerRef = useRef<number | null>(null);
   const barTimerRef = useRef<number | null>(null);
   const voiceElRef = useRef<HTMLAudioElement | null>(null);
-  const cachedBlobUrlRef = useRef<string | null>(null);
+  const cachedAudioRef = useRef<{ key: string; url: string } | null>(null);
   const stepRef = useRef<number>(0);
 
   const stopPlayback = () => {
@@ -54,6 +55,7 @@ export function DissReceipt({
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
+    beatBusRef.current = null;
     if (audioCtxRef.current) {
       void audioCtxRef.current.close().catch(() => {});
       audioCtxRef.current = null;
@@ -66,67 +68,76 @@ export function DissReceipt({
   useEffect(() => {
     return () => {
       stopPlayback();
-      if (cachedBlobUrlRef.current) {
-        URL.revokeObjectURL(cachedBlobUrlRef.current);
-        cachedBlobUrlRef.current = null;
+      if (cachedAudioRef.current) {
+        URL.revokeObjectURL(cachedAudioRef.current.url);
+        cachedAudioRef.current = null;
       }
     };
   }, []);
 
-  const triggerBeatStep = (ctx: AudioContext, step: number) => {
+  const triggerBeatStep = (
+    ctx: AudioContext,
+    dest: AudioNode,
+    step: number
+  ) => {
     const now = ctx.currentTime;
 
+    // Warm subby boom-bap kick
     if (step === 0 || step === 6 || step === 10) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "sine";
-      osc.frequency.setValueAtTime(128, now);
-      osc.frequency.exponentialRampToValueAtTime(38, now + 0.18);
-      gain.gain.setValueAtTime(0.36, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.frequency.setValueAtTime(118, now);
+      osc.frequency.exponentialRampToValueAtTime(42, now + 0.17);
+      gain.gain.setValueAtTime(0.32, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(dest);
       osc.start(now);
-      osc.stop(now + 0.25);
+      osc.stop(now + 0.24);
     }
 
+    // Soft brushed noir snare (band-limited so it never masks vocal consonants)
     if (step === 4 || step === 12) {
-      const bufferSize = Math.floor(ctx.sampleRate * 0.11);
+      const bufferSize = Math.floor(ctx.sampleRate * 0.095);
       const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const data = buffer.getChannelData(0);
       for (let i = 0; i < bufferSize; i++) {
-        data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.4);
       }
       const noise = ctx.createBufferSource();
       noise.buffer = buffer;
 
       const filter = ctx.createBiquadFilter();
-      filter.type = "highpass";
-      filter.frequency.setValueAtTime(1200, now);
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(1150, now);
+      filter.Q.setValueAtTime(0.9, now);
 
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.18, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
 
       noise.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(dest);
       noise.start(now);
     }
 
+    // Gentle festive bell-hat pulse
     if (step % 2 === 0) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(step % 4 === 2 ? 3520 : 2637, now);
-      gain.gain.setValueAtTime(0.035, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+      osc.frequency.setValueAtTime(step % 4 === 2 ? 2960 : 2349, now);
+      gain.gain.setValueAtTime(0.022, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(dest);
       osc.start(now);
-      osc.stop(now + 0.06);
+      osc.stop(now + 0.05);
     }
 
+    // Warm mellow bassline (filtered triangle/sawtooth blend)
     const bassNotes: Record<number, number> = {
       0: 65.41,
       8: 58.27,
@@ -136,32 +147,35 @@ export function DissReceipt({
     if (bassNotes[step]) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = "sawtooth";
+      osc.type = "triangle";
       const filter = ctx.createBiquadFilter();
       filter.type = "lowpass";
-      filter.frequency.setValueAtTime(220, now);
+      filter.frequency.setValueAtTime(190, now);
 
       osc.frequency.setValueAtTime(bassNotes[step], now);
-      gain.gain.setValueAtTime(0.09, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
 
       osc.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(dest);
       osc.start(now);
-      osc.stop(now + 0.34);
+      osc.stop(now + 0.36);
     }
   };
 
   const fetchElevenLabsAudioUrl = async (
-    lyrics: string
+    bars: string[]
   ): Promise<string | null> => {
-    if (cachedBlobUrlRef.current) return cachedBlobUrlRef.current;
+    const cacheKey = bars.join("\n");
+    if (cachedAudioRef.current?.key === cacheKey) {
+      return cachedAudioRef.current.url;
+    }
     try {
       const res = await fetch("/api/diss-audio", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: lyrics }),
+        body: JSON.stringify({ bars, text: cacheKey }),
       });
       const contentType = res.headers.get("content-type") || "";
       if (!res.ok || !contentType.includes("audio/")) {
@@ -169,8 +183,11 @@ export function DissReceipt({
       }
       const blob = await res.blob();
       if (blob.size === 0) return null;
+      if (cachedAudioRef.current) {
+        URL.revokeObjectURL(cachedAudioRef.current.url);
+      }
       const url = URL.createObjectURL(blob);
-      cachedBlobUrlRef.current = url;
+      cachedAudioRef.current = { key: cacheKey, url };
       return url;
     } catch {
       return null;
@@ -198,7 +215,7 @@ export function DissReceipt({
       let voiceUrl: string | null = null;
       if (!beatOnly) {
         setLoadingAudio(true);
-        voiceUrl = await fetchElevenLabsAudioUrl(dissTrack.bars.join(" ... "));
+        voiceUrl = await fetchElevenLabsAudioUrl(dissTrack.bars);
         setLoadingAudio(false);
         if (!audioCtxRef.current) return;
       }
@@ -207,17 +224,41 @@ export function DissReceipt({
         await ctx.resume();
       }
 
-      triggerBeatStep(ctx, 0);
+      // Dedicated beat bus: duck volume & roll off highs when spoken vocals lead
+      const beatMaster = ctx.createGain();
+      const beatFilter = ctx.createBiquadFilter();
+      beatFilter.type = "lowpass";
+      beatFilter.frequency.setValueAtTime(
+        beatOnly ? 12000 : 2400,
+        ctx.currentTime
+      );
+
+      const targetBeatGain = beatOnly ? 0.92 : 0.28;
+      beatMaster.gain.setValueAtTime(0.001, ctx.currentTime);
+      beatMaster.gain.linearRampToValueAtTime(
+        targetBeatGain,
+        ctx.currentTime + 0.16
+      );
+
+      beatMaster.connect(beatFilter);
+      beatFilter.connect(ctx.destination);
+      beatBusRef.current = beatMaster;
+
+      triggerBeatStep(ctx, beatMaster, 0);
       beatTimerRef.current = window.setInterval(() => {
         stepRef.current = (stepRef.current + 1) % 16;
-        if (audioCtxRef.current) {
-          triggerBeatStep(audioCtxRef.current, stepRef.current);
+        if (audioCtxRef.current && beatBusRef.current) {
+          triggerBeatStep(
+            audioCtxRef.current,
+            beatBusRef.current,
+            stepRef.current
+          );
         }
       }, sixteenthMs);
 
       setPlaying(true);
 
-      // Path A: Real ElevenLabs voice streaming cleanly over our 92 BPM beat
+      // Path A: Expressive ElevenLabs character voice leading cleanly over ducked 92 BPM beat
       if (voiceUrl && !beatOnly) {
         setVoiceMode("elevenlabs");
         const audio = new Audio(voiceUrl);
@@ -234,7 +275,18 @@ export function DissReceipt({
           setActiveBar(idx);
         };
         audio.onended = () => {
-          stopPlayback();
+          if (audioCtxRef.current && beatBusRef.current) {
+            const now = audioCtxRef.current.currentTime;
+            beatBusRef.current.gain.cancelScheduledValues(now);
+            beatBusRef.current.gain.setValueAtTime(
+              beatBusRef.current.gain.value,
+              now
+            );
+            beatBusRef.current.gain.linearRampToValueAtTime(0.001, now + 0.22);
+            barTimerRef.current = window.setTimeout(() => stopPlayback(), 240);
+          } else {
+            stopPlayback();
+          }
         };
         audio.onerror = () => {
           stopPlayback();
@@ -245,7 +297,7 @@ export function DissReceipt({
         return;
       }
 
-      // Path B: Built-in Web Speech + 92 BPM beat fallback (zero external dependencies)
+      // Path B: Built-in Web Speech + ducked 92 BPM beat fallback (zero external dependencies)
       setVoiceMode(beatOnly ? null : "synth");
       const hasSpeech =
         !beatOnly &&
@@ -262,12 +314,12 @@ export function DissReceipt({
 
         if (hasSpeech) {
           const utter = new SpeechSynthesisUtterance(dissTrack.bars[index]);
-          utter.rate = 1.06;
-          utter.pitch = 0.82;
+          utter.rate = 0.98;
+          utter.pitch = 0.88;
           utter.onend = () => {
             barTimerRef.current = window.setTimeout(
               () => speakBar(index + 1),
-              220
+              240
             );
           };
           utter.onerror = () => {
